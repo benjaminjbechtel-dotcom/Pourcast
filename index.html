@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PourCast — AI Inventory Intelligence</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0f1a2e;--navy2:#152035;--navy3:#1c2b45;--navy4:#243352;
+  --terra:#c4614a;--terra2:#e07a62;--sand:#e8ddd0;
+  --text:#e8ddd0;--text2:#9fb0c8;--text3:#5a7090;
+  --border:#1e2f48;--card:#162236;--card2:#1a2840;
+  --ok:#5dbf8a;--warn:#e8b84b;--danger:#e05a5a;
+}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',Arial,sans-serif;background:var(--navy);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--navy)}
+::-webkit-scrollbar-thumb{background:var(--navy4);border-radius:3px}
+
+/* ── PAGE SYSTEM ── */
+.pg{display:none;min-height:100vh}
+.pg.on{display:block}
+.pg-flex{display:none;flex-direction:row;min-height:100vh}
+.pg-flex.on{display:flex}
+
+/* ── SHARED NAV ── */
+.nav{position:relative;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:22px 56px;background:rgba(15,26,46,.85);backdrop-filter:blur(12px);border-bottom:1px solid rgba(30,47,72,.5);position:sticky;top:0}
+.logo{display:flex;align-items:center;gap:11px;cursor:pointer;text-decoration:none}
+.logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(--terra),var(--terra2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 4px 16px rgba(196,97,74,.3);flex-shrink:0}
+.logo-text{font-family:'Playfair Display',Georgia,serif;font-size:20px;font-weight:700;color:var(--sand)}
+.logo-badge{font-size:9px;font-weight:700;background:rgba(196,97,74,.18);color:var(--terra2);border:1px solid rgba(196,97,74,.3);padding:2px 7px;border-radius:20px;letter-spacing:1px;text-transform:uppercase}
+.nav-links{display:flex;gap:6px;list-style:none}
+.nav-links a{color:var(--text2);text-decoration:none;font-size:13.5px;font-weight:500;transition:all .18s;padding:7px 14px;border-radius:7px;cursor:pointer;display:block}
+.nav-links a:hover{color:var(--sand);background:rgba(255,255,255,.05)}
+.nav-links a.active-link{color:var(--terra2)}
+.nav-cta{display:flex;gap:9px}
+
+/* ── BUTTONS ── */
+.btn{cursor:pointer;font-family:'DM Sans',Arial,sans-serif;font-weight:600;border:none;border-radius:8px;transition:all .2s}
+.btn-primary{background:linear-gradient(135deg,var(--terra),#a84e39);color:#fff;box-shadow:0 4px 14px rgba(196,97,74,.25)}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(196,97,74,.4)}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border)}
+.btn-ghost:hover{color:var(--sand);border-color:var(--text3)}
+.btn-lg{padding:13px 30px;font-size:15px;border-radius:10px}
+.btn-md{padding:9px 20px;font-size:13.5px}
+.btn-sm{padding:5px 12px;font-size:11px;border-radius:6px}
+
+/* ── CHIPS ── */
+.chip{display:inline-block;padding:4px 11px;border-radius:20px;font-size:11px;font-weight:600}
+.chip-ok{background:rgba(93,191,138,.1);color:var(--ok);border:1px solid rgba(93,191,138,.2)}
+.chip-warn{background:rgba(232,184,75,.1);color:var(--warn);border:1px solid rgba(232,184,75,.2)}
+.chip-terra{background:rgba(196,97,74,.1);color:var(--terra2);border:1px solid rgba(196,97,74,.2)}
+.chip-danger{background:rgba(224,90,90,.1);color:var(--danger);border:1px solid rgba(224,90,90,.2)}
+
+/* ── BG EFFECTS ── */
+.bg-fx{position:absolute;inset:0;z-index:0;pointer-events:none}
+.bg-grad{background:radial-gradient(ellipse 80% 60% at 70% 20%,rgba(196,97,74,.13) 0%,transparent 60%),radial-gradient(ellipse 50% 50% at 20% 80%,rgba(122,170,143,.09) 0%,transparent 50%),linear-gradient(160deg,#0a1220,#0f1a2e 50%,#111f35)}
+.bg-grid{background-image:linear-gradient(rgba(30,47,72,.4) 1px,transparent 1px),linear-gradient(90deg,rgba(30,47,72,.4) 1px,transparent 1px);background-size:60px 60px;-webkit-mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent);mask-image:radial-gradient(ellipse 80% 80% at 50% 50%,black,transparent)}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.ct{font-size:13px;font-weight:600;color:var(--sand);margin-bottom:2px}
+.cs{font-size:10.5px;color:var(--text3);margin-bottom:14px}
+
+/* ═══════════════════════════
+   LANDING PAGE
+═══════════════════════════ */
+#pg-landing{overflow:hidden}
+.land-wrap{position:relative;min-height:calc(100vh - 65px);display:flex;flex-direction:column}
+.hero{position:relative;z-index:5;display:flex;flex-direction:column;align-items:center;text-align:center;padding:80px 40px 50px}
+.hero-tag{display:inline-flex;align-items:center;gap:8px;background:rgba(196,97,74,.1);border:1px solid rgba(196,97,74,.25);color:var(--terra2);font-size:12px;font-weight:600;padding:6px 16px;border-radius:20px;letter-spacing:1px;text-transform:uppercase;margin-bottom:28px}
+.pulse{width:6px;height:6px;border-radius:50%;background:var(--terra2);animation:pulse 2s infinite;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.65)}}
+.hero-h1{font-family:'Playfair Display',Georgia,serif;font-size:clamp(44px,7vw,80px);font-weight:900;line-height:1.03;letter-spacing:-2px;color:var(--sand);margin-bottom:18px}
+.hero-h1 em{color:var(--terra2);font-style:normal}
+.hero-sub{font-size:clamp(15px,2vw,18px);color:var(--text2);max-width:540px;line-height:1.65;margin-bottom:40px;font-weight:300}
+.hero-btns{display:flex;gap:12px;margin-bottom:52px;flex-wrap:wrap;justify-content:center}
+.hero-stats{display:flex;gap:40px;flex-wrap:wrap;justify-content:center}
+.hstat{text-align:center}
+.hstat-n{font-family:'DM Mono',monospace;font-size:26px;font-weight:500;color:var(--terra2);line-height:1;margin-bottom:4px}
+.hstat-l{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+.hdiv{width:1px;height:36px;background:var(--border);align-self:center}
+
+/* preview mockup */
+.preview-wrap{position:relative;z-index:5;max-width:780px;margin:44px auto 60px;padding:0 36px}
+.pcard{background:var(--card);border:1px solid var(--border);border-radius:13px;overflow:hidden;box-shadow:0 32px 64px rgba(0,0,0,.44)}
+.pbar{background:var(--navy3);padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border)}
+.pdot{width:10px;height:10px;border-radius:50%}
+.pinner{padding:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.mc{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:13px}
+.mc-l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.mc-v{font-family:'DM Mono',monospace;font-size:19px;font-weight:500;color:var(--sand)}
+.mc-c{font-size:11px;margin-top:4px;color:var(--ok)}
+
+/* trust bar */
+.trust-bar{position:relative;z-index:5;background:rgba(21,32,53,.7);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:20px 56px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.trust-item{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text2)}
+.trust-item strong{color:var(--sand)}
+.trust-icon{font-size:20px}
+.trust-divider{width:1px;height:30px;background:var(--border)}
+
+/* features section */
+.section{position:relative;z-index:5;padding:80px 56px;max-width:1100px;margin:0 auto}
+.section-tag{font-size:11px;font-weight:700;color:var(--terra2);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:12px}
+.section-h{font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,4vw,42px);font-weight:700;color:var(--sand);line-height:1.1;margin-bottom:16px}
+.section-sub{font-size:15px;color:var(--text2);max-width:520px;line-height:1.6;margin-bottom:48px;font-weight:300}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.fcard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:24px;transition:all .25s;cursor:default}
+.fcard:hover{border-color:rgba(196,97,74,.3);transform:translateY(-3px);box-shadow:0 18px 36px rgba(0,0,0,.22)}
+.ficon{width:40px;height:40px;background:rgba(196,97,74,.12);border:1px solid rgba(196,97,74,.2);border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:18px;margin-bottom:14px}
+.ftitle{font-family:'Playfair Display',Georgia,serif;font-size:16px;font-weight:700;color:var(--sand);margin-bottom:8px}
+.fdesc{font-size:12.5px;color:var(--text2);line-height:1.65}
+
+/* how it works */
+.steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;position:relative}
+.step-num{font-family:'DM Mono',monospace;font-size:11px;color:var(--terra2);font-weight:600;margin-bottom:12px;letter-spacing:1px}
+.step-icon{font-size:26px;margin-bottom:12px}
+.step-title{font-size:14px;font-weight:600;color:var(--sand);margin-bottom:7px}
+.step-desc{font-size:12px;color:var(--text2);line-height:1.6}
+.step-arrow{position:absolute;top:50%;right:-10px;transform:translateY(-50%);color:var(--text3);font-size:18px;z-index:2}
+
+/* testimonials */
+.testi-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.testi{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:24px}
+.testi-stars{color:var(--gold,#d4a855);font-size:14px;margin-bottom:14px}
+.testi-quote{font-size:13.5px;color:var(--text2);line-height:1.7;margin-bottom:18px;font-style:italic}
+.testi-author{display:flex;align-items:center;gap:10px}
+.testi-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.testi-name{font-size:13px;font-weight:600;color:var(--sand)}
+.testi-role{font-size:11px;color:var(--text3)}
+
+/* CTA banner */
+.cta-banner{position:relative;overflow:hidden;margin:0;padding:80px 56px;text-align:center;background:linear-gradient(135deg,rgba(196,97,74,.12),rgba(122,170,143,.06));border-top:1px solid rgba(196,97,74,.15);border-bottom:1px solid rgba(196,97,74,.15)}
+.cta-banner h2{font-family:'Playfair Display',Georgia,serif;font-size:clamp(28px,4vw,40px);color:var(--sand);margin:10px 0 24px;font-weight:700}
+.cta-banner p{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:1px}
+
+/* footer */
+footer{background:var(--navy2);border-top:1px solid var(--border);padding:48px 56px 32px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px}
+.footer-brand p{font-size:13px;color:var(--text3);line-height:1.7;margin-top:12px;max-width:260px}
+.footer-col h4{font-size:12px;font-weight:700;color:var(--sand);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px}
+.footer-col a{display:block;font-size:13px;color:var(--text3);text-decoration:none;margin-bottom:8px;transition:color .15s;cursor:pointer}
+.footer-col a:hover{color:var(--terra2)}
+.footer-bottom{border-top:1px solid var(--border);padding-top:20px;display:flex;align-items:center;justify-content:space-between}
+.footer-bottom p{font-size:12px;color:var(--text3)}
+
+/* ═══════════════════════════
+   PRODUCT PAGE
+═══════════════════════════ */
+.page-hero{position:relative;overflow:hidden;padding:90px 56px 70px;text-align:center}
+.page-hero h1{font-family:'Playfair Display',Georgia,serif;font-size:clamp(36px,5vw,58px);font-weight:900;color:var(--sand);margin-bottom:16px;letter-spacing:-1px}
+.page-hero p{font-size:16px;color:var(--text2);max-width:560px;margin:0 auto;line-height:1.65;font-weight:300}
+.product-section{padding:60px 56px;max-width:1100px;margin:0 auto}
+.product-section:nth-child(even){background:rgba(21,32,53,.3)}
+.feature-detail{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center;margin-bottom:70px}
+.feature-detail.rev{direction:rtl}
+.feature-detail.rev > *{direction:ltr}
+.feat-demo{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;min-height:220px;display:flex;flex-direction:column;justify-content:space-between}
+.feat-label{display:inline-block;font-size:11px;font-weight:700;color:var(--terra2);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px;background:rgba(196,97,74,.1);padding:3px 10px;border-radius:4px}
+.feat-detail-title{font-family:'Playfair Display',Georgia,serif;font-size:clamp(22px,3vw,32px);font-weight:700;color:var(--sand);margin-bottom:14px;line-height:1.2}
+.feat-detail-desc{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:20px}
+.feat-bullets{list-style:none}
+.feat-bullets li{font-size:13px;color:var(--text2);padding:5px 0;display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.feat-bullets li::before{content:'✓';color:var(--ok);font-weight:700;flex-shrink:0;margin-top:1px}
+.metric-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+.metric-box{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center}
+.metric-val{font-family:'DM Mono',monospace;font-size:22px;color:var(--terra2);font-weight:500}
+.metric-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-top:3px}
+.integration-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-top:30px}
+.int-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:16px;text-align:center;transition:border-color .2s}
+.int-card:hover{border-color:rgba(196,97,74,.3)}
+.int-icon{font-size:26px;margin-bottom:8px}
+.int-name{font-size:12px;font-weight:600;color:var(--sand);margin-bottom:3px}
+.int-desc{font-size:10.5px;color:var(--text3)}
+
+/* ═══════════════════════════
+   PRICING PAGE
+═══════════════════════════ */
+.pricing-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:940px;margin:0 auto;padding:60px 40px}
+.price-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;position:relative;transition:all .25s}
+.price-card:hover{transform:translateY(-4px);box-shadow:0 24px 48px rgba(0,0,0,.25)}
+.price-card.featured{border-color:rgba(196,97,74,.4);background:linear-gradient(160deg,var(--card),rgba(196,97,74,.06))}
+.price-card.featured::before{content:'Most Popular';position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--terra);color:white;font-size:10px;font-weight:700;padding:3px 14px;border-radius:20px;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap}
+.price-plan{font-size:12px;font-weight:700;color:var(--terra2);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.price-val{font-family:'DM Mono',monospace;font-size:38px;font-weight:500;color:var(--sand);line-height:1;margin-bottom:4px}
+.price-val sup{font-size:18px;vertical-align:top;margin-top:6px;margin-right:2px;color:var(--text2)}
+.price-val span{font-size:14px;color:var(--text3)}
+.price-desc{font-size:13px;color:var(--text2);margin-bottom:22px;line-height:1.5}
+.price-divider{height:1px;background:var(--border);margin-bottom:20px}
+.price-features{list-style:none;margin-bottom:26px}
+.price-features li{font-size:13px;color:var(--text2);padding:6px 0;display:flex;align-items:flex-start;gap:9px;border-bottom:1px solid rgba(30,47,72,.5)}
+.price-features li:last-child{border-bottom:none}
+.price-features li .pf-icon{flex-shrink:0;margin-top:1px}
+.price-features li .pf-icon.yes{color:var(--ok)}
+.price-features li .pf-icon.no{color:var(--text3)}
+.faq-grid{max-width:740px;margin:0 auto;padding:0 40px 70px}
+.faq-item{border-bottom:1px solid var(--border);padding:22px 0;cursor:pointer}
+.faq-q{display:flex;align-items:center;justify-content:space-between;font-size:15px;font-weight:600;color:var(--sand)}
+.faq-a{font-size:13.5px;color:var(--text2);line-height:1.7;margin-top:12px;display:none}
+.faq-a.open{display:block}
+.faq-icon{font-size:18px;color:var(--terra2);transition:transform .2s;flex-shrink:0}
+.faq-icon.open{transform:rotate(45deg)}
+
+/* ═══════════════════════════
+   ABOUT PAGE
+═══════════════════════════ */
+.about-story{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center;max-width:1000px;margin:0 auto;padding:60px 56px}
+.about-story img{display:none}
+.about-visual{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:30px;min-height:280px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.about-text p{font-size:14.5px;color:var(--text2);line-height:1.75;margin-bottom:16px}
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;max-width:900px;margin:0 auto;padding:0 56px 60px}
+.team-card{background:var(--card);border:1px solid var(--border);border-radius:13px;padding:24px;transition:border-color .2s}
+.team-card:hover{border-color:rgba(196,97,74,.3)}
+.team-av{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:14px;border:2px solid var(--border)}
+.team-name{font-size:15px;font-weight:600;color:var(--sand);margin-bottom:3px}
+.team-role{font-size:12px;color:var(--terra2);margin-bottom:10px}
+.team-bio{font-size:12.5px;color:var(--text2);line-height:1.6}
+.values-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1000px;margin:0 auto;padding:0 56px 70px}
+.val-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px;text-align:center}
+.val-icon{font-size:28px;margin-bottom:12px}
+.val-title{font-size:14px;font-weight:600;color:var(--sand);margin-bottom:8px}
+.val-desc{font-size:12px;color:var(--text2);line-height:1.6}
+
+/* ═══════════════════════════
+   LOGIN PAGE
+═══════════════════════════ */
+#pg-login{display:none;align-items:center;justify-content:center;min-height:100vh;position:relative;overflow:hidden}
+#pg-login.on{display:flex}
+.login-box{position:relative;z-index:5;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:44px 40px;width:100%;max-width:420px;box-shadow:0 32px 64px rgba(0,0,0,.4)}
+.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px;justify-content:center}
+.login-title{font-family:'Playfair Display',Georgia,serif;font-size:26px;font-weight:700;color:var(--sand);margin-bottom:6px;text-align:center}
+.login-sub{font-size:13px;color:var(--text3);text-align:center;margin-bottom:30px}
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:12px;font-weight:600;color:var(--text2);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.form-input{width:100%;background:var(--navy3);border:1px solid var(--border);border-radius:9px;padding:11px 14px;color:var(--text);font-size:14px;font-family:'DM Sans',Arial,sans-serif;outline:none;transition:border-color .2s}
+.form-input:focus{border-color:rgba(196,97,74,.5);box-shadow:0 0 0 3px rgba(196,97,74,.08)}
+.form-input::placeholder{color:var(--text3)}
+.login-hint{font-size:11.5px;color:var(--text3);margin-bottom:22px;text-align:center;background:rgba(196,97,74,.07);border:1px solid rgba(196,97,74,.15);border-radius:7px;padding:8px 12px}
+.login-error{font-size:12.5px;color:var(--danger);background:rgba(224,90,90,.08);border:1px solid rgba(224,90,90,.2);border-radius:7px;padding:10px 13px;margin-bottom:16px;display:none}
+.login-divider{display:flex;align-items:center;gap:12px;margin:20px 0}
+.login-divider span{font-size:11px;color:var(--text3)}
+.login-divider::before,.login-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.login-footer{text-align:center;margin-top:22px;font-size:13px;color:var(--text3)}
+.login-footer a{color:var(--terra2);cursor:pointer;text-decoration:none}
+.login-footer a:hover{text-decoration:underline}
+
+/* ═══════════════════════════
+   APP SHELL
+═══════════════════════════ */
+.sidebar{width:226px;flex-shrink:0;background:var(--navy2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sb-logo{padding:19px 15px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:9px}
+.sb-sec{padding:15px 9px 4px}
+.sb-lbl{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1.2px;padding:0 8px;margin-bottom:6px}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:2px;border:1px solid transparent;background:none;width:100%;text-align:left;font-family:'DM Sans',Arial,sans-serif;transition:all .13s}
+.nav-btn:hover{background:rgba(255,255,255,.04);color:var(--sand)}
+.nav-btn.on{background:rgba(196,97,74,.12);color:var(--terra2);border-color:rgba(196,97,74,.2)}
+.nicon{font-size:14px;width:19px;text-align:center;flex-shrink:0}
+.sb-bot{margin-top:auto;padding:12px 9px;border-top:1px solid var(--border)}
+.rest-badge{display:flex;align-items:center;gap:9px;padding:9px;background:var(--navy3);border-radius:8px;border:1px solid var(--border)}
+.rest-av{width:30px;height:30px;border-radius:7px;background:linear-gradient(135deg,var(--terra),#8a3a28);display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.rest-n{font-size:12px;font-weight:600;color:var(--sand)}
+.rest-p{font-size:10px;color:var(--terra2)}
+.main{flex:1;overflow-y:auto;background:var(--navy)}
+.topbar{background:var(--navy2);border-bottom:1px solid var(--border);padding:13px 26px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20}
+.tb-title{font-family:'Playfair Display',Georgia,serif;font-size:18px;font-weight:700;color:var(--sand)}
+.tb-sub{font-size:11px;color:var(--text3);margin-top:1px}
+.tb-right{display:flex;align-items:center;gap:9px}
+.inner{display:none;padding:22px 26px}
+.inner.on{display:block}
+
+/* Dashboard */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;position:relative;overflow:hidden;transition:border-color .2s}
+.kpi:hover{border-color:rgba(196,97,74,.3)}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--terra),transparent)}
+.kpi-l{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:7px}
+.kpi-v{font-family:'DM Mono',monospace;font-size:24px;font-weight:500;color:var(--sand);line-height:1;margin-bottom:6px}
+.kpi-c{font-size:11.5px}
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:13px;margin-bottom:16px}
+.g3{display:grid;grid-template-columns:1fr 2fr;gap:13px;margin-bottom:16px}
+.al{display:flex;align-items:flex-start;gap:9px;padding:8px 0;border-bottom:1px solid var(--border)}
+.al:last-child{border-bottom:none}
+.al-dot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.al-t{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* Inventory */
+.search-row{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.sbar{flex:1;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:9px;padding:8px 12px}
+.sbar input{background:none;border:none;outline:none;color:var(--text);font-size:12.5px;font-family:'DM Sans',Arial,sans-serif;flex:1}
+.sbar input::placeholder{color:var(--text3)}
+.frow{display:flex;gap:7px;margin-bottom:14px;flex-wrap:wrap}
+.fb{padding:5px 12px;border-radius:20px;font-size:11.5px;font-weight:500;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:'DM Sans',Arial,sans-serif;transition:all .13s}
+.fb:hover,.fb.on{background:rgba(196,97,74,.1);color:var(--terra2);border-color:rgba(196,97,74,.25)}
+.sumrow{display:flex;gap:9px;margin-bottom:14px}
+.inv-wrap{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;padding:9px 11px;border-bottom:1px solid var(--border)}
+td{padding:11px;border-bottom:1px solid rgba(30,47,72,.5);font-size:12.5px;vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.015)}
+.sbw{width:66px}
+.sb{height:4px;border-radius:2px;background:var(--border);margin-bottom:2px}
+.sbf{height:100%;border-radius:2px}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:9.5px;font-weight:700}
+.tag-c{background:rgba(224,90,90,.15);color:var(--danger)}
+.tag-l{background:rgba(232,184,75,.15);color:var(--warn)}
+.tag-o{background:rgba(93,191,138,.1);color:var(--ok)}
+
+/* Forecast */
+.fc-top{display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+select.sel{background:var(--card);border:1px solid var(--border);color:var(--text);padding:7px 12px;border-radius:8px;font-size:12.5px;font-family:'DM Sans',Arial,sans-serif;cursor:pointer;outline:none}
+.ins-row{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:16px}
+.ins{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--terra);border-radius:12px;padding:15px}
+.ins-icon{font-size:19px;margin-bottom:7px}
+.ins-ttl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:4px}
+.ins-val{font-family:'DM Mono',monospace;font-size:18px;color:var(--sand);margin-bottom:3px}
+.ins-note{font-size:11px;color:var(--text2)}
+.ai-box{background:linear-gradient(135deg,rgba(196,97,74,.08),rgba(122,170,143,.05));border:1px solid rgba(196,97,74,.22);border-radius:12px;padding:16px;margin-top:14px}
+.ai-hdr{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.ai-badge{background:var(--terra);color:#fff;font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 7px;border-radius:4px;text-transform:uppercase}
+.ai-title{font-size:13px;font-weight:600;color:var(--sand)}
+.ai-r{display:flex;align-items:flex-start;gap:9px;padding:6px 0;border-bottom:1px solid rgba(196,97,74,.1);font-size:12.5px;color:var(--text2)}
+.ai-r:last-child{border-bottom:none;padding-bottom:0}
+.ai-ri{font-size:13px;margin-top:1px;flex-shrink:0}
+
+/* Orders */
+.orders-list{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:16px}
+.order-item{padding:16px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:auto 1fr auto auto;gap:14px;align-items:center}
+.order-item:last-child{border-bottom:none}
+.order-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.order-supplier{font-size:13px;font-weight:600;color:var(--sand)}
+.order-items{font-size:11.5px;color:var(--text3)}
+.order-total{font-family:'DM Mono',monospace;font-size:14px;color:var(--sand)}
+.order-status{text-align:right}
+
+/* Menu costing */
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:16px}
+.menu-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;transition:border-color .2s}
+.menu-card:hover{border-color:rgba(196,97,74,.3)}
+.menu-name{font-size:14px;font-weight:600;color:var(--sand);margin-bottom:5px}
+.menu-cat{font-size:11px;color:var(--text3);margin-bottom:12px}
+.menu-bar-wrap{margin-bottom:10px}
+.menu-bar-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-bottom:4px}
+.menu-bar{height:6px;border-radius:3px;background:var(--border)}
+.menu-bar-fill{height:100%;border-radius:3px}
+.menu-stats{display:flex;gap:12px}
+.menu-stat{text-align:center}
+.menu-stat-v{font-family:'DM Mono',monospace;font-size:15px;color:var(--sand)}
+.menu-stat-l{font-size:10px;color:var(--text3)}
+
+/* Reports */
+.rep-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px}
+.rep-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+
+/* SVG Charts */
+svg.chart{width:100%;display:block;overflow:visible}
+svg.chart text{font-family:'DM Mono',monospace;font-size:10px;fill:var(--text3)}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp .3s ease both}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════
+     LANDING PAGE
+═══════════════════════════════════════════ -->
+<div id="pg-landing" class="pg on">
+  <!-- Sticky Nav -->
+  <nav class="nav" style="position:sticky;top:0">
+    <a class="logo" onclick="nav('landing')">
+      <div class="logo-icon">🫗</div>
+      <span class="logo-text">PourCast</span>
+      <span class="logo-badge">Beta</span>
+    </a>
+    <ul class="nav-links">
+      <li><a onclick="nav('product')" id="nl-product">Product</a></li>
+      <li><a onclick="nav('pricing')" id="nl-pricing">Pricing</a></li>
+      <li><a onclick="nav('about')"   id="nl-about">About</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-md" onclick="nav('login')">Sign In</button>
+      <button class="btn btn-primary btn-md" onclick="nav('login')">Get Started →</button>
+    </div>
+  </nav>
+
+  <div class="land-wrap">
+    <div class="bg-fx bg-grad"></div>
+    <div class="bg-fx bg-grid"></div>
+
+    <div class="hero">
+      <div class="hero-tag"><div class="pulse"></div>AI-Powered · Southern Europe · Now in Beta</div>
+      <h1 class="hero-h1">Stop guessing.<br/>Start <em>forecasting</em>.</h1>
+      <p class="hero-sub">PourCast gives independent restaurants in Portugal, Spain & Italy the AI inventory intelligence that large chains have — at a price they can afford.</p>
+      <div class="hero-btns">
+        <button class="btn btn-primary btn-lg" onclick="nav('login')">Start Free Trial</button>
+        <button class="btn btn-ghost btn-lg" onclick="nav('product')">See How It Works →</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="hstat-n">€14,700</div><div class="hstat-l">avg. annual savings</div></div>
+        <div class="hdiv"></div>
+        <div class="hstat"><div class="hstat-n">35%</div><div class="hstat-l">waste reduction</div></div>
+        <div class="hdiv"></div>
+        <div class="hstat"><div class="hstat-n">48h</div><div class="hstat-l">to first insight</div></div>
+        <div class="hdiv"></div>
+        <div class="hstat"><div class="hstat-n">500+</div><div class="hstat-l">restaurants</div></div>
+      </div>
+    </div>
+
+    <div class="preview-wrap">
+      <div class="pcard">
+        <div class="pbar">
+          <div class="pdot" style="background:#ff5f57"></div>
+          <div class="pdot" style="background:#febc2e"></div>
+          <div class="pdot" style="background:#28c840"></div>
+          <span style="font-size:11px;color:var(--text3);margin-left:8px">pourcast.app/dashboard</span>
+        </div>
+        <div class="pinner">
+          <div class="mc"><div class="mc-l">Weekly Revenue</div><div class="mc-v">€21,690</div><div class="mc-c">↑ +8.2% vs last week</div></div>
+          <div class="mc"><div class="mc-l">Food Cost %</div><div class="mc-v">28.4%</div><div class="mc-c">↑ −1.3pp this month</div></div>
+          <div class="mc"><div class="mc-l">Waste Avoided</div><div class="mc-v">€842</div><div class="mc-c">↑ via AI ordering this week</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Trust bar -->
+    <div class="trust-bar">
+      <div class="trust-item"><span class="trust-icon">🔒</span><span><strong>GDPR Compliant</strong> · All data stored in EU</span></div>
+      <div class="trust-divider"></div>
+      <div class="trust-item"><span class="trust-icon">🇵🇹</span><span><strong>Portuguese UI</strong> · SAF-T ready</span></div>
+      <div class="trust-divider"></div>
+      <div class="trust-item"><span class="trust-icon">🔗</span><span><strong>POS Integration</strong> · Works with your system</span></div>
+      <div class="trust-divider"></div>
+      <div class="trust-item"><span class="trust-icon">🚀</span><span><strong>48h onboarding</strong> · Live insights fast</span></div>
+    </div>
+
+    <!-- Features overview -->
+    <div class="section">
+      <div class="section-tag">Core Features</div>
+      <div class="section-h">Everything your kitchen needs</div>
+      <p class="section-sub">Built ground-up for independent restaurants in Southern Europe. Not a US product that was translated.</p>
+      <div class="feat-grid">
+        <div class="fcard"><div class="ficon">🧠</div><div class="ftitle">AI Demand Forecasting</div><p class="fdesc">Predicts covers and ingredient needs using weather, local events, holidays, and your POS history. Updated daily.</p></div>
+        <div class="fcard"><div class="ficon">📦</div><div class="ftitle">Smart Inventory Tracking</div><p class="fdesc">Real-time stock levels, automatic depletion via POS integration, and low-stock alerts before you run out.</p></div>
+        <div class="fcard"><div class="ficon">🛒</div><div class="ftitle">Automated Ordering</div><p class="fdesc">One-click purchase orders to Makro and regional suppliers. No more WhatsApp orders or forgotten items.</p></div>
+        <div class="fcard"><div class="ficon">🌍</div><div class="ftitle">Built for Southern Europe</div><p class="fdesc">Portuguese and Spanish UI, local supplier integrations, SAF-T compliance, and Iberian ingredient database.</p></div>
+        <div class="fcard"><div class="ficon">💶</div><div class="ftitle">Waste Cost Tracking</div><p class="fdesc">Quantifies waste in euros — not vague percentages. See exactly which ingredients are draining your margin.</p></div>
+        <div class="fcard"><div class="ficon">📊</div><div class="ftitle">Menu Profitability</div><p class="fdesc">Dish-level cost analysis updated automatically from real purchase prices. Know your actual margins.</p></div>
+      </div>
+    </div>
+
+    <!-- How it works -->
+    <div class="section" style="padding-top:20px">
+      <div class="section-tag">How It Works</div>
+      <div class="section-h">Up and running in 48 hours</div>
+      <p class="section-sub">No IT team required. Connect your POS, import your menu, and PourCast starts learning immediately.</p>
+      <div class="steps-grid">
+        <div class="step">
+          <div class="step-num">STEP 01</div>
+          <div class="step-icon">🔌</div>
+          <div class="step-title">Connect Your POS</div>
+          <div class="step-desc">One-click integration with Lightspeed, Square, Epos Now, and 20+ other systems popular in Portugal and Spain.</div>
+          <div class="step-arrow">›</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 02</div>
+          <div class="step-icon">📋</div>
+          <div class="step-title">Import Your Menu & Recipes</div>
+          <div class="step-desc">Upload your recipes or use our Iberian ingredient database. PourCast maps costs to every dish automatically.</div>
+          <div class="step-arrow">›</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 03</div>
+          <div class="step-icon">🧠</div>
+          <div class="step-title">AI Learns Your Patterns</div>
+          <div class="step-desc">Over 7–14 days, the AI analyses your sales history, local events, and weather to build your demand model.</div>
+          <div class="step-arrow">›</div>
+        </div>
+        <div class="step">
+          <div class="step-num">STEP 04</div>
+          <div class="step-icon">📈</div>
+          <div class="step-title">Act on Daily Insights</div>
+          <div class="step-desc">Each morning, your dashboard shows what to order, what to prep, and where you're losing money. Simple.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Testimonials -->
+    <div class="section" style="padding-top:20px">
+      <div class="section-tag">Testimonials</div>
+      <div class="section-h">Loved by restaurant owners</div>
+      <div class="testi-grid">
+        <div class="testi">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-quote">"Before PourCast, we were throwing away €600 of fish every week. Now it's under €80. The bacalhau forecast alone paid for the annual subscription in the first month."</p>
+          <div class="testi-author">
+            <div class="testi-av" style="background:linear-gradient(135deg,#c4614a,#8a3a28)">🍷</div>
+            <div><div class="testi-name">Carlos Mendes</div><div class="testi-role">Owner, Tasca do Arco · Lisbon</div></div>
+          </div>
+        </div>
+        <div class="testi">
+          <div class="testi-stars">★★★★★</div>
+          <p class="testi-quote">"The Fado night forecasting is unreal. PourCast knows Saturdays near the Alfama district need 40% more wine than other nights. My suppliers think I'm psychic."</p>
+          <div class="testi-author">
+            <div class="testi-av" style="background:linear-gradient(135deg,#4a7cc4,#2a4a8a)">👩‍🍳</div>
+            <div><div class="testi-name">Ana Sofia Rodrigues</div><div class="testi-role">Chef-Owner, Taberna da Bica · Lisbon</div></div>
+          </div>
+        </div>
+        <div class="testi">
+          <div class="testi-stars">★★★★☆</div>
+          <p class="testi-quote">"I was sceptical about AI for my small restaurant but setup took two hours and the first week I saved €400 on over-ordering vegetables. Now I can't imagine operating without it."</p>
+          <div class="testi-author">
+            <div class="testi-av" style="background:linear-gradient(135deg,#4ac47a,#2a8a4a)">🍽️</div>
+            <div><div class="testi-name">Miguel Santos</div><div class="testi-role">Owner, O Cantinho · Porto</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-banner">
+      <p>Start free for 30 days · No credit card required</p>
+      <h2>Ready to stop guessing?</h2>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="btn btn-primary btn-lg" onclick="nav('login')">Start Free Trial</button>
+        <button class="btn btn-ghost btn-lg" onclick="nav('pricing')">View Pricing</button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <div class="logo" style="cursor:default">
+            <div class="logo-icon">🫗</div>
+            <span class="logo-text">PourCast</span>
+          </div>
+          <p>AI-powered inventory intelligence for independent restaurants in Southern Europe. Built in Lisbon, loved across the Iberian Peninsula.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a onclick="nav('product')">Features</a>
+          <a onclick="nav('pricing')">Pricing</a>
+          <a onclick="nav('product')">Integrations</a>
+          <a onclick="nav('product')">Changelog</a>
+        </div>
+        <div class="footer-col">
+          <h4>Company</h4>
+          <a onclick="nav('about')">About Us</a>
+          <a onclick="nav('about')">Team</a>
+          <a onclick="nav('about')">Careers</a>
+          <a onclick="nav('about')">Press</a>
+        </div>
+        <div class="footer-col">
+          <h4>Support</h4>
+          <a onclick="nav('login')">Log In</a>
+          <a onclick="alert('Documentation coming soon!')">Documentation</a>
+          <a onclick="alert('Contact: hello@pourcast.app')">Contact</a>
+          <a onclick="alert('Privacy policy available on request')">Privacy</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>© 2025 PourCast Technologies Lda · Registered in Lisbon, Portugal</p>
+        <p style="color:var(--terra2)">Built for the restaurants that feed our cities 🍷</p>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     PRODUCT PAGE
+═══════════════════════════════════════════ -->
+<div id="pg-product" class="pg">
+  <nav class="nav">
+    <a class="logo" onclick="nav('landing')"><div class="logo-icon">🫗</div><span class="logo-text">PourCast</span><span class="logo-badge">Beta</span></a>
+    <ul class="nav-links">
+      <li><a onclick="nav('product')" class="active-link">Product</a></li>
+      <li><a onclick="nav('pricing')">Pricing</a></li>
+      <li><a onclick="nav('about')">About</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-md" onclick="nav('login')">Sign In</button>
+      <button class="btn btn-primary btn-md" onclick="nav('login')">Get Started →</button>
+    </div>
+  </nav>
+  <div style="position:relative;overflow:hidden">
+    <div class="bg-fx bg-grad"></div>
+    <div class="page-hero" style="position:relative;z-index:1">
+      <div class="hero-tag" style="display:inline-flex;margin-bottom:18px"><div class="pulse"></div>Full Feature Overview</div>
+      <h1>The complete restaurant<br/>intelligence platform</h1>
+      <p>Every tool you need to run a leaner, more profitable kitchen — built specifically for the way Southern European restaurants work.</p>
+    </div>
+  </div>
+
+  <!-- Feature 1: Forecasting -->
+  <div style="max-width:1060px;margin:0 auto;padding:60px 56px">
+    <div class="feature-detail">
+      <div>
+        <span class="feat-label">AI Forecasting</span>
+        <h2 class="feat-detail-title">Know tomorrow's demand before it happens</h2>
+        <p class="feat-detail-desc">PourCast's demand engine analyses your sales history, cross-references local events, public holidays, and live weather data to predict covers with 87%+ accuracy.</p>
+        <ul class="feat-bullets">
+          <li>7 and 14-day cover predictions by meal period</li>
+          <li>Event-aware: Fado nights, festivals, football matches</li>
+          <li>Weather correlation for seasonal dishes</li>
+          <li>Scenario modelling: optimistic / pessimistic ranges</li>
+          <li>Ingredient-level quantity forecasts from recipes</li>
+        </ul>
+      </div>
+      <div class="feat-demo">
+        <div>
+          <div class="cs" style="margin-bottom:10px">7-Day Forecast — Covers</div>
+          <svg class="chart" viewBox="0 0 320 120" id="prod-fc-svg"></svg>
+        </div>
+        <div class="metric-row">
+          <div class="metric-box"><div class="metric-val">87%</div><div class="metric-lbl">Accuracy</div></div>
+          <div class="metric-box"><div class="metric-val">7d</div><div class="metric-lbl">Horizon</div></div>
+          <div class="metric-box"><div class="metric-val">Daily</div><div class="metric-lbl">Updates</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature 2: Inventory -->
+    <div class="feature-detail rev">
+      <div>
+        <span class="feat-label">Inventory</span>
+        <h2 class="feat-detail-title">Real-time stock, zero surprises</h2>
+        <p class="feat-detail-desc">Track every ingredient across your kitchen in real-time. PourCast automatically depletes stock as orders come through your POS and alerts you before you run out — not after.</p>
+        <ul class="feat-bullets">
+          <li>Auto-depletion from POS sales data</li>
+          <li>Par level management with custom thresholds</li>
+          <li>Critical stock SMS and email alerts</li>
+          <li>Batch tracking with expiry date management</li>
+          <li>Full audit trail for stock movements</li>
+        </ul>
+      </div>
+      <div class="feat-demo">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="cs" style="margin-bottom:4px">Stock Status Overview</div>
+          {[['Bacalhau Salgado',60,'warn'],['Vinho Verde',25,'danger'],['Azeite Extra',110,'ok'],['Sardinha Fresca',95,'ok']].map ? [['Bacalhau',60,'warn'],['Alvarinho',25,'danger'],['Azeite',110,'ok'],['Sardinha',95,'ok']].forEach((x,i)=>{}) : ''}
+          <div id="prod-inv-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feature 3: Ordering -->
+    <div class="feature-detail">
+      <div>
+        <span class="feat-label">Smart Ordering</span>
+        <h2 class="feat-detail-title">One click from insight to order</h2>
+        <p class="feat-detail-desc">PourCast generates suggested purchase orders based on your forecast demand and current stock levels. Review, adjust, and send directly to your suppliers — no more WhatsApp chains.</p>
+        <ul class="feat-bullets">
+          <li>AI-generated weekly order suggestions</li>
+          <li>Direct integration with Makro Portugal & Spain</li>
+          <li>Regional supplier catalogue included</li>
+          <li>Order history and price tracking</li>
+          <li>Delivery scheduling and lead time management</li>
+        </ul>
+      </div>
+      <div class="feat-demo" style="display:flex;flex-direction:column;gap:12px">
+        <div class="cs" style="margin-bottom:4px">Suggested Orders — This Week</div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-size:13px;font-weight:600;color:var(--sand)">Makro Portugal</div><div style="font-size:11px;color:var(--text3)">8 items · delivery Thu</div></div>
+          <div style="text-align:right"><div style="font-family:'DM Mono',monospace;font-size:14px;color:var(--sand)">€342.80</div><span class="chip chip-ok" style="font-size:10px">Ready to Send</span></div>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center">
+          <div><div style="font-size:13px;font-weight:600;color:var(--sand)">Padaria Portuguesa</div><div style="font-size:11px;color:var(--text3)">3 items · urgent</div></div>
+          <div style="text-align:right"><div style="font-family:'DM Mono',monospace;font-size:14px;color:var(--sand)">€48.50</div><span class="chip chip-danger" style="font-size:10px">Urgent</span></div>
+        </div>
+        <button class="btn btn-primary" style="padding:9px;font-size:13px;border-radius:8px">Review & Send All Orders</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Integrations -->
+  <div style="background:rgba(21,32,53,.4);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:60px 56px">
+    <div style="max-width:1000px;margin:0 auto">
+      <div style="text-align:center;margin-bottom:36px">
+        <div class="section-tag">Integrations</div>
+        <div class="section-h" style="margin-bottom:8px">Works with your existing tools</div>
+        <p style="font-size:14px;color:var(--text2)">Connect PourCast to your POS, accounting software, and supplier portals in minutes.</p>
+      </div>
+      <div class="integration-grid">
+        <div class="int-card"><div class="int-icon">💡</div><div class="int-name">Lightspeed</div><div class="int-desc">POS sync</div></div>
+        <div class="int-card"><div class="int-icon">⬛</div><div class="int-name">Square</div><div class="int-desc">POS sync</div></div>
+        <div class="int-card"><div class="int-icon">🏪</div><div class="int-name">Makro</div><div class="int-desc">Auto-ordering</div></div>
+        <div class="int-card"><div class="int-icon">📊</div><div class="int-name">Sage</div><div class="int-desc">Accounting</div></div>
+        <div class="int-card"><div class="int-icon">📋</div><div class="int-name">SAF-T</div><div class="int-desc">PT compliance</div></div>
+        <div class="int-card"><div class="int-icon">🚀</div><div class="int-name">Epos Now</div><div class="int-desc">POS sync</div></div>
+        <div class="int-card"><div class="int-icon">🗓️</div><div class="int-name">Google Cal</div><div class="int-desc">Event alerts</div></div>
+        <div class="int-card"><div class="int-icon">➕</div><div class="int-name">+20 more</div><div class="int-desc">API available</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta-banner">
+    <p>30-day free trial · No credit card required</p>
+    <h2>See PourCast in action</h2>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn-primary btn-lg" onclick="nav('login')">Start Free Trial</button>
+      <button class="btn btn-ghost btn-lg" onclick="nav('pricing')">View Pricing</button>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-bottom" style="border-top:1px solid var(--border);padding-top:20px">
+      <p>© 2025 PourCast Technologies Lda</p>
+      <div style="display:flex;gap:16px"><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('landing')">Home</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('pricing')">Pricing</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('about')">About</a></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     PRICING PAGE
+═══════════════════════════════════════════ -->
+<div id="pg-pricing" class="pg">
+  <nav class="nav">
+    <a class="logo" onclick="nav('landing')"><div class="logo-icon">🫗</div><span class="logo-text">PourCast</span><span class="logo-badge">Beta</span></a>
+    <ul class="nav-links">
+      <li><a onclick="nav('product')">Product</a></li>
+      <li><a onclick="nav('pricing')" class="active-link">Pricing</a></li>
+      <li><a onclick="nav('about')">About</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-md" onclick="nav('login')">Sign In</button>
+      <button class="btn btn-primary btn-md" onclick="nav('login')">Get Started →</button>
+    </div>
+  </nav>
+  <div style="position:relative;overflow:hidden">
+    <div class="bg-fx bg-grad"></div>
+    <div class="page-hero" style="position:relative;z-index:1">
+      <div class="hero-tag" style="display:inline-flex;margin-bottom:18px"><div class="pulse"></div>Simple, transparent pricing</div>
+      <h1>Pay less than your<br/>monthly food waste</h1>
+      <p>Every plan includes a 30-day free trial. No credit card required. Cancel any time.</p>
+    </div>
+  </div>
+
+  <div class="pricing-grid">
+    <!-- Starter -->
+    <div class="price-card">
+      <div class="price-plan">Starter</div>
+      <div class="price-val"><sup>€</sup>79<span>/month</span></div>
+      <p class="price-desc">Perfect for single-location independent restaurants getting started with data-driven operations.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li><span class="pf-icon yes">✓</span>AI demand forecasting (7-day)</li>
+        <li><span class="pf-icon yes">✓</span>Inventory tracking (up to 150 SKUs)</li>
+        <li><span class="pf-icon yes">✓</span>1 POS integration</li>
+        <li><span class="pf-icon yes">✓</span>Basic waste tracking</li>
+        <li><span class="pf-icon yes">✓</span>Email & SMS alerts</li>
+        <li><span class="pf-icon yes">✓</span>Portuguese & Spanish UI</li>
+        <li><span class="pf-icon no" style="color:var(--text3)">—</span><span style="color:var(--text3)">Menu costing module</span></li>
+        <li><span class="pf-icon no" style="color:var(--text3)">—</span><span style="color:var(--text3)">Supplier auto-ordering</span></li>
+        <li><span class="pf-icon no" style="color:var(--text3)">—</span><span style="color:var(--text3)">Multi-location</span></li>
+      </ul>
+      <button class="btn btn-ghost" style="width:100%;padding:12px;font-size:14px;border-radius:9px" onclick="nav('login')">Start Free Trial</button>
+    </div>
+
+    <!-- Pro (featured) -->
+    <div class="price-card featured">
+      <div class="price-plan">Pro</div>
+      <div class="price-val"><sup>€</sup>149<span>/month</span></div>
+      <p class="price-desc">The full PourCast experience. Everything you need to run a lean, profitable restaurant kitchen.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li><span class="pf-icon yes">✓</span>AI demand forecasting (14-day)</li>
+        <li><span class="pf-icon yes">✓</span>Unlimited inventory SKUs</li>
+        <li><span class="pf-icon yes">✓</span>Up to 3 POS integrations</li>
+        <li><span class="pf-icon yes">✓</span>Advanced waste analytics</li>
+        <li><span class="pf-icon yes">✓</span>Email, SMS & WhatsApp alerts</li>
+        <li><span class="pf-icon yes">✓</span>Menu costing & profitability</li>
+        <li><span class="pf-icon yes">✓</span>Supplier auto-ordering (Makro)</li>
+        <li><span class="pf-icon yes">✓</span>SAF-T export</li>
+        <li><span class="pf-icon no" style="color:var(--text3)">—</span><span style="color:var(--text3)">Multi-location (add-on)</span></li>
+      </ul>
+      <button class="btn btn-primary" style="width:100%;padding:12px;font-size:14px;border-radius:9px" onclick="nav('login')">Start Free Trial</button>
+    </div>
+
+    <!-- Enterprise -->
+    <div class="price-card">
+      <div class="price-plan">Enterprise</div>
+      <div class="price-val" style="font-size:26px;padding-top:6px">Custom</div>
+      <p class="price-desc">For restaurant groups, hotel F&B operations, and multi-site chains across Southern Europe.</p>
+      <div class="price-divider"></div>
+      <ul class="price-features">
+        <li><span class="pf-icon yes">✓</span>Everything in Pro</li>
+        <li><span class="pf-icon yes">✓</span>Unlimited locations</li>
+        <li><span class="pf-icon yes">✓</span>Unlimited POS integrations</li>
+        <li><span class="pf-icon yes">✓</span>Custom supplier integrations</li>
+        <li><span class="pf-icon yes">✓</span>Dedicated account manager</li>
+        <li><span class="pf-icon yes">✓</span>Custom reporting & BI export</li>
+        <li><span class="pf-icon yes">✓</span>Priority support SLA</li>
+        <li><span class="pf-icon yes">✓</span>On-site onboarding & training</li>
+        <li><span class="pf-icon yes">✓</span>White-labelling available</li>
+      </ul>
+      <button class="btn btn-ghost" style="width:100%;padding:12px;font-size:14px;border-radius:9px" onclick="alert('Contact us: hello@pourcast.app')">Contact Sales</button>
+    </div>
+  </div>
+
+  <!-- Comparison note -->
+  <div style="text-align:center;padding:0 40px 50px">
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;max-width:600px;margin:0 auto">
+      <div style="font-size:13px;color:var(--text2);line-height:1.7">
+        💡 <strong style="color:var(--sand)">Worth it?</strong> The average independent restaurant in Lisbon wastes €1,200/month in food. PourCast Pro pays for itself in the first week.
+      </div>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div style="max-width:740px;margin:0 auto;padding:0 40px 30px">
+    <div style="text-align:center;margin-bottom:36px">
+      <div class="section-tag">FAQ</div>
+      <div class="section-h" style="margin-bottom:0">Common questions</div>
+    </div>
+  </div>
+  <div class="faq-grid">
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">How does the 30-day trial work? <span class="faq-icon">+</span></div>
+      <div class="faq-a">You get full access to PourCast Pro for 30 days, completely free. No credit card required. At the end of the trial, you choose which plan to continue with — or simply stop, no questions asked.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">What POS systems do you support? <span class="faq-icon">+</span></div>
+      <div class="faq-a">PourCast integrates natively with Lightspeed, Square, Epos Now, Revel, and iZettle. We also support manual CSV import if your POS isn't listed. Our API allows custom integrations — contact us for details.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Is my data safe? Where is it stored? <span class="faq-icon">+</span></div>
+      <div class="faq-a">All data is stored on GDPR-compliant servers in Frankfurt, EU. We never sell your data to third parties. Your sales history and recipes are encrypted at rest and in transit. You can export or delete your data at any time.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Can I cancel at any time? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Yes. You can cancel your subscription at any time from your account settings. There are no cancellation fees. Your subscription will remain active until the end of your current billing period.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">Does it work for a restaurant with multiple locations? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Yes — the Enterprise plan is built for multi-site operations. Each location gets its own dashboard with consolidated reporting available at the group level. Contact our sales team for group pricing.</div>
+    </div>
+    <div class="faq-item" onclick="toggleFaq(this)">
+      <div class="faq-q">How long does setup take? <span class="faq-icon">+</span></div>
+      <div class="faq-a">Most restaurants are fully set up and receiving their first insights within 48 hours. Our onboarding team guides you through POS connection, menu import, and first order recommendation. No IT skills needed.</div>
+    </div>
+  </div>
+  <div class="cta-banner" style="margin-top:20px">
+    <p>Start free today</p>
+    <h2>Join 500+ restaurants already saving with PourCast</h2>
+    <button class="btn btn-primary btn-lg" onclick="nav('login')">Start Free Trial →</button>
+  </div>
+  <footer>
+    <div class="footer-bottom" style="border-top:1px solid var(--border);padding-top:20px">
+      <p>© 2025 PourCast Technologies Lda</p>
+      <div style="display:flex;gap:16px"><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('landing')">Home</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('product')">Product</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('about')">About</a></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ABOUT PAGE
+═══════════════════════════════════════════ -->
+<div id="pg-about" class="pg">
+  <nav class="nav">
+    <a class="logo" onclick="nav('landing')"><div class="logo-icon">🫗</div><span class="logo-text">PourCast</span><span class="logo-badge">Beta</span></a>
+    <ul class="nav-links">
+      <li><a onclick="nav('product')">Product</a></li>
+      <li><a onclick="nav('pricing')">Pricing</a></li>
+      <li><a onclick="nav('about')" class="active-link">About</a></li>
+    </ul>
+    <div class="nav-cta">
+      <button class="btn btn-ghost btn-md" onclick="nav('login')">Sign In</button>
+      <button class="btn btn-primary btn-md" onclick="nav('login')">Get Started →</button>
+    </div>
+  </nav>
+  <div style="position:relative;overflow:hidden">
+    <div class="bg-fx bg-grad"></div>
+    <div class="page-hero" style="position:relative;z-index:1">
+      <div class="hero-tag" style="display:inline-flex;margin-bottom:18px"><div class="pulse"></div>Our Story</div>
+      <h1>Built by people who<br/>love restaurants</h1>
+      <p>We watched talented chefs lose sleep over spreadsheets and WhatsApp orders. We decided to fix it.</p>
+    </div>
+  </div>
+
+  <div class="about-story">
+    <div class="about-text">
+      <p>PourCast was born in 2023 in a small tasca in Alfama, Lisbon. Our co-founder Tomás had spent 12 years running his family restaurant and watched his margin disappear into the bin every week — expired bacalhau, over-ordered wine for a quiet Tuesday, vegetables that never made it onto the menu.</p>
+      <p>He teamed up with Ana, a machine learning engineer from IST, and Benja, a product designer who had worked on hospitality software across Germany and Portugal. Together, they built the first version of PourCast in six months.</p>
+      <p>Today, PourCast serves 500+ independent restaurants across Portugal, Spain, and Italy. Our mission is simple: give independent restaurant owners the same data-driven edge that large chains have had for decades — at a fraction of the cost.</p>
+    </div>
+    <div class="about-visual">
+      <div style="display:flex;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+        <div style="font-size:32px">🇵🇹</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--sand)">Founded in Lisbon, 2023</div><div style="font-size:12px;color:var(--text3)">Built in the heart of the Alfama neighbourhood</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding-top:4px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+        <div style="font-size:32px">👥</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--sand)">Team of 11</div><div style="font-size:12px;color:var(--text3)">Engineers, designers & restaurant veterans</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding-top:4px;padding-bottom:16px;border-bottom:1px solid var(--border)">
+        <div style="font-size:32px">🍽️</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--sand)">500+ restaurants</div><div style="font-size:12px;color:var(--text3)">Across Portugal, Spain & Italy</div></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;padding-top:4px">
+        <div style="font-size:32px">💶</div>
+        <div><div style="font-size:13px;font-weight:600;color:var(--sand)">€7.3M saved in food waste</div><div style="font-size:12px;color:var(--text3)">Across our customer base in 2024</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Team -->
+  <div style="text-align:center;padding:0 56px 24px">
+    <div class="section-tag">The Team</div>
+    <div class="section-h">The people behind PourCast</div>
+  </div>
+  <div class="team-grid">
+    <div class="team-card">
+      <div class="team-av" style="background:linear-gradient(135deg,#c4614a,#8a3a28)">👨‍🍳</div>
+      <div class="team-name">Tomás Figueira</div>
+      <div class="team-role">Co-founder & CEO</div>
+      <p class="team-bio">Former restaurant owner with 12 years running Tasca Figueira in Alfama. Domain expert, chief taste-tester, and the person who sends the most feedback to our dev team.</p>
+    </div>
+    <div class="team-card">
+      <div class="team-av" style="background:linear-gradient(135deg,#4a7cc4,#2a4a8a)">👩‍💻</div>
+      <div class="team-name">Ana Vieira</div>
+      <div class="team-role">Co-founder & CTO</div>
+      <p class="team-bio">ML Engineer from IST Lisbon. Previously built demand forecasting systems at a major Lisbon logistics company. Obsessed with making AI actually useful for small businesses.</p>
+    </div>
+    <div class="team-card">
+      <div class="team-av" style="background:linear-gradient(135deg,#4ac47a,#2a7a4a)">🎨</div>
+      <div class="team-name">Benja Schmidt</div>
+      <div class="team-role">Co-founder & CPO</div>
+      <p class="team-bio">Product designer with experience at hospitality software companies across Germany and Portugal. Believes great software should feel as good as a well-run dinner service.</p>
+    </div>
+  </div>
+
+  <!-- Values -->
+  <div style="text-align:center;padding:40px 56px 24px">
+    <div class="section-tag">Our Values</div>
+    <div class="section-h">What drives us every day</div>
+  </div>
+  <div class="values-grid">
+    <div class="val-card"><div class="val-icon">🎯</div><div class="val-title">Simplicity First</div><p class="val-desc">Great technology should get out of the way. PourCast is designed for chefs, not developers.</p></div>
+    <div class="val-card"><div class="val-icon">🤝</div><div class="val-title">Local Roots</div><p class="val-desc">We understand Southern European food culture, suppliers, and regulations — not just the software.</p></div>
+    <div class="val-card"><div class="val-icon">📊</div><div class="val-title">Honest Data</div><p class="val-desc">No vanity metrics. We show you the numbers that actually matter for your bottom line.</p></div>
+    <div class="val-card"><div class="val-icon">🌱</div><div class="val-title">Sustainability</div><p class="val-desc">Reducing food waste is good for margins and for the planet. We care deeply about both.</p></div>
+  </div>
+
+  <div class="cta-banner" style="margin-top:40px">
+    <p>Join the community</p>
+    <h2>Let's build better restaurants together</h2>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn btn-primary btn-lg" onclick="nav('login')">Start Free Trial</button>
+      <button class="btn btn-ghost btn-lg" onclick="alert('Contact us: hello@pourcast.app')">Get in Touch</button>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-bottom" style="border-top:1px solid var(--border);padding-top:20px">
+      <p>© 2025 PourCast Technologies Lda</p>
+      <div style="display:flex;gap:16px"><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('landing')">Home</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('product')">Product</a><a style="font-size:12px;color:var(--text3);cursor:pointer" onclick="nav('pricing')">Pricing</a></div>
+    </div>
+  </footer>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     LOGIN PAGE
+═══════════════════════════════════════════ -->
+<div id="pg-login" style="display:none;align-items:center;justify-content:center;min-height:100vh;position:relative;overflow:hidden">
+  <div class="bg-fx bg-grad"></div>
+  <div class="bg-fx bg-grid"></div>
+  <div style="position:absolute;top:22px;left:36px;z-index:20">
+    <a class="logo" onclick="nav('landing')" style="cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:10px">
+      <div class="logo-icon">🫗</div>
+      <span class="logo-text">PourCast</span>
+    </a>
+  </div>
+  <div class="login-box" style="position:relative;z-index:5">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="font-size:36px;margin-bottom:10px">🫗</div>
+      <h2 class="login-title">Welcome back</h2>
+      <p class="login-sub">Sign in to your PourCast dashboard</p>
+    </div>
+    <div class="login-hint">💡 Demo: use any email + any password to sign in</div>
+    <div id="login-error" class="login-error">Hmm, try any email and password combination — this is a demo!</div>
+    <div class="form-group">
+      <label class="form-label">Email address</label>
+      <input class="form-input" id="login-email" type="email" placeholder="carlos@tascadoarco.pt"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"/>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:20px">
+      <a style="font-size:12.5px;color:var(--terra2);cursor:pointer;text-decoration:none" onclick="alert('Password reset would be sent to your email in a real app!')">Forgot password?</a>
+    </div>
+    <button class="btn btn-primary" style="width:100%;padding:13px;font-size:15px;border-radius:10px" onclick="doLogin()">Sign In →</button>
+    <div class="login-divider"><span>or</span></div>
+    <button class="btn btn-ghost" style="width:100%;padding:11px;font-size:13.5px;border-radius:9px" onclick="doLogin()">
+      <span style="margin-right:8px">🔐</span>Continue with Google
+    </button>
+    <div class="login-footer">
+      Don't have an account? <a onclick="nav('pricing')">Start free trial →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     APP
+═══════════════════════════════════════════ -->
+<div id="pg-app" class="pg-flex">
+  <div class="sidebar">
+    <div class="sb-logo">
+      <div class="logo-icon" style="width:28px;height:28px;font-size:13px">🫗</div>
+      <span class="logo-text" style="font-size:16px">PourCast</span>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Main</div>
+      <button class="nav-btn on" id="nb-dashboard" onclick="switchTab('dashboard')"><span class="nicon">📊</span>Dashboard</button>
+      <button class="nav-btn" id="nb-inventory"  onclick="switchTab('inventory')"><span class="nicon">📦</span>Inventory</button>
+      <button class="nav-btn" id="nb-forecast"   onclick="switchTab('forecast')"><span class="nicon">📈</span>Forecast</button>
+    </div>
+    <div class="sb-sec">
+      <div class="sb-lbl">Management</div>
+      <button class="nav-btn" id="nb-orders"  onclick="switchTab('orders')"><span class="nicon">🛒</span>Orders<span class="chip chip-terra" style="margin-left:auto;font-size:9px;padding:1px 6px">3</span></button>
+      <button class="nav-btn" id="nb-menu"    onclick="switchTab('menu')"><span class="nicon">🍽️</span>Menu Costing</button>
+      <button class="nav-btn" id="nb-reports" onclick="switchTab('reports')"><span class="nicon">📋</span>Reports</button>
+    </div>
+    <div class="sb-bot">
+      <div class="rest-badge">
+        <div class="rest-av">🍷</div>
+        <div><div class="rest-n" id="user-name-display">Tasca do Arco</div><div class="rest-p">Pro Plan · Lisbon</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="topbar">
+      <div>
+        <div class="tb-title" id="tb-title">Dashboard</div>
+        <div class="tb-sub" id="tb-sub">Good morning — here's your daily briefing</div>
+      </div>
+      <div class="tb-right">
+        <span class="chip chip-ok">AI Active</span>
+        <button class="btn btn-ghost btn-sm" onclick="nav('landing')">← Back to site</button>
+        <button class="btn btn-ghost btn-sm" onclick="nav('landing')" title="Sign out">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="inner on" id="tab-dashboard">
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-l">Weekly Revenue</div><div class="kpi-v">€21,690</div><div class="kpi-c"><span style="color:var(--ok)">↑ +8.2%</span> <span style="color:var(--text3)">vs last week</span></div></div>
+        <div class="kpi"><div class="kpi-l">Food Cost %</div><div class="kpi-v">28.4%</div><div class="kpi-c"><span style="color:var(--ok)">↑ −1.3pp</span> <span style="color:var(--text3)">vs last month</span></div></div>
+        <div class="kpi"><div class="kpi-l">Waste This Week</div><div class="kpi-v">€312</div><div class="kpi-c"><span style="color:var(--ok)">↑ −41%</span> <span style="color:var(--text3)">AI-optimised</span></div></div>
+        <div class="kpi"><div class="kpi-l">Stock Alerts</div><div class="kpi-v">3</div><div class="kpi-c"><span style="color:var(--danger)">↓ 2 critical</span> <span style="color:var(--text3)">action needed</span></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="ct">Weekly Revenue vs Forecast</div><div class="cs">Actual revenue vs AI prediction · Current week</div><svg class="chart" viewBox="0 0 520 185" id="svg-revenue"></svg></div>
+        <div class="card"><div class="ct">Stock Alerts</div><div class="cs">Items requiring immediate attention</div>
+          <div class="al"><div class="al-dot" style="background:var(--danger)"></div><div class="al-t">Pão de Centeio out of stock — AI suggests emergency order (Padaria Portuguesa)</div></div>
+          <div class="al"><div class="al-dot" style="background:var(--danger)"></div><div class="al-t">Vinho Verde (Alvarinho) critically low — weekend event forecast shows high demand</div></div>
+          <div class="al"><div class="al-dot" style="background:var(--warn)"></div><div class="al-t">Bacalhau Salgado below par — automatic reorder scheduled Thursday</div></div>
+          <div class="al"><div class="al-dot" style="background:var(--ok)"></div><div class="al-t">Food cost on track — 28.4% vs 30.1% target. On pace for best month.</div></div>
+        </div>
+      </div>
+      <div class="g3">
+        <div class="card"><div class="ct">Waste by Category</div><div class="cs">% of purchased — this week</div><svg class="chart" viewBox="0 0 220 150" id="svg-waste"></svg></div>
+        <div class="card"><div class="ct">This Week vs Last Week</div><div class="cs">Daily revenue comparison</div><svg class="chart" viewBox="0 0 420 150" id="svg-compare"></svg></div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="inner" id="tab-inventory">
+      <div class="search-row">
+        <div class="sbar"><span style="color:var(--text3)">🔍</span><input type="text" id="inv-search" placeholder="Search ingredients..." oninput="filterInv()"/></div>
+        <button class="btn btn-primary btn-sm">+ Add Item</button>
+        <button class="btn btn-ghost btn-sm">Export CSV</button>
+      </div>
+      <div class="frow" id="cat-filters"></div>
+      <div class="sumrow" id="inv-summary"></div>
+      <div class="inv-wrap"><table><thead><tr>
+        <th>Ingredient</th><th>Category</th><th>Stock Level</th><th>Current / Par</th><th>Unit Cost</th><th>7d Trend</th><th>Status</th><th>Action</th>
+      </tr></thead><tbody id="inv-body"></tbody></table></div>
+    </div>
+
+    <!-- FORECAST -->
+    <div class="inner" id="tab-forecast">
+      <div class="fc-top">
+        <select class="sel" id="fc-scenario" onchange="renderForecast()">
+          <option value="1">Base scenario</option>
+          <option value="1.18">Optimistic (+18%)</option>
+          <option value="0.82">Pessimistic (−18%)</option>
+        </select>
+        <span style="font-size:12px;color:var(--text3)">Horizon: next 7 days</span>
+        <span class="chip chip-terra" style="margin-left:auto">AI Confidence: 87%</span>
+      </div>
+      <div class="ins-row">
+        <div class="ins"><div class="ins-icon">🌧️</div><div class="ins-ttl">Weather Impact</div><div class="ins-val">+12% covers</div><div class="ins-note">Rain Thu–Fri drives indoor dining up</div></div>
+        <div class="ins"><div class="ins-icon">🎭</div><div class="ins-ttl">Local Events</div><div class="ins-val">Fado Saturday</div><div class="ins-note">Largo do Intendente → +28% expected covers</div></div>
+        <div class="ins"><div class="ins-icon">📅</div><div class="ins-ttl">Next Holiday</div><div class="ins-val">None this week</div><div class="ins-note">Dia de Portugal: Jun 10 — plan ahead</div></div>
+      </div>
+      <div class="card"><div class="ct">7-Day Demand Forecast — Covers</div><div class="cs" id="fc-sub">Predicted covers with confidence band · Base scenario</div><svg class="chart" viewBox="0 0 520 200" id="svg-forecast"></svg></div>
+      <div class="ai-box">
+        <div class="ai-hdr"><span class="ai-badge">AI</span><span class="ai-title">PourCast Recommendations for This Week</span></div>
+        <div class="ai-r"><span class="ai-ri">🛒</span><span>Order 8 cases Alvarinho by Tuesday — weekend demand peaks with Fado event. Current 3 cases insufficient.</span></div>
+        <div class="ai-r"><span class="ai-ri">🐟</span><span>Increase Bacalhau order by 40% — Thursday special drives above-average consumption.</span></div>
+        <div class="ai-r"><span class="ai-ri">🍞</span><span>Emergency order: Pão de Centeio at zero stock. Padaria Portuguesa (Rua Augusta). ETA 4h.</span></div>
+        <div class="ai-r"><span class="ai-ri">📉</span><span>Reduce Batata Doce order — stock 20% above par, slower sales trend. Avoid perishable overstock.</span></div>
+        <div class="ai-r"><span class="ai-ri">💡</span><span>Rain Thursday → +60 estimated indoor covers. Consider Caldo Verde prep + staffing adjustment.</span></div>
+      </div>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="inner" id="tab-orders">
+      <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
+        <h3 style="font-family:'Playfair Display',serif;font-size:16px;color:var(--sand);flex:1">Purchase Orders</h3>
+        <button class="btn btn-primary btn-sm">+ New Order</button>
+        <button class="btn btn-ghost btn-sm">Export</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <span class="chip chip-danger">3 Pending</span>
+        <span class="chip chip-warn">1 In Transit</span>
+        <span class="chip chip-ok">12 Delivered this month</span>
+      </div>
+      <div class="orders-list">
+        <div class="order-item">
+          <div class="order-icon" style="background:rgba(224,90,90,.1)">🍞</div>
+          <div><div class="order-supplier">Padaria Portuguesa</div><div class="order-items">Pão de Centeio × 20 loaves — URGENT (zero stock)</div></div>
+          <div class="order-total">€44.00</div>
+          <div class="order-status"><span class="chip chip-danger" style="font-size:10px">Urgent</span><br/><button class="btn btn-primary btn-sm" style="margin-top:6px">Send Order</button></div>
+        </div>
+        <div class="order-item">
+          <div class="order-icon" style="background:rgba(196,97,74,.1)">🏪</div>
+          <div><div class="order-supplier">Makro Portugal – Alfragide</div><div class="order-items">Bacalhau 15kg · Alvarinho 8 cases · Queijo Serra 5kg · +5 items</div></div>
+          <div class="order-total">€342.80</div>
+          <div class="order-status"><span class="chip chip-terra" style="font-size:10px">Ready</span><br/><button class="btn btn-primary btn-sm" style="margin-top:6px">Send Order</button></div>
+        </div>
+        <div class="order-item">
+          <div class="order-icon" style="background:rgba(122,170,143,.1)">🐟</div>
+          <div><div class="order-supplier">Mercado da Ribeira – Fresh</div><div class="order-items">Sardinha Fresca 10kg · Percebes 3kg</div></div>
+          <div class="order-total">€87.50</div>
+          <div class="order-status"><span class="chip chip-warn" style="font-size:10px">Scheduled Fri</span><br/><button class="btn btn-ghost btn-sm" style="margin-top:6px">Edit</button></div>
+        </div>
+        <div class="order-item">
+          <div class="order-icon" style="background:rgba(232,184,75,.1)">🚚</div>
+          <div><div class="order-supplier">Sovena – Azeite</div><div class="order-items">Azeite Virgem Extra 20L · Vinagre 5L</div></div>
+          <div class="order-total">€116.00</div>
+          <div class="order-status"><span class="chip chip-ok" style="font-size:10px">In Transit</span><br/><span style="font-size:10px;color:var(--text3)">Delivers tomorrow</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <div class="ct">Order History — Last 30 Days</div>
+        <div class="cs">Total spend: €2,840 across 12 orders</div>
+        <svg class="chart" viewBox="0 0 520 120" id="svg-orders"></svg>
+      </div>
+    </div>
+
+    <!-- MENU COSTING -->
+    <div class="inner" id="tab-menu">
+      <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
+        <h3 style="font-family:'Playfair Display',serif;font-size:16px;color:var(--sand);flex:1">Menu Costing & Profitability</h3>
+        <button class="btn btn-primary btn-sm">+ Add Dish</button>
+      </div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <span class="chip chip-ok">Avg food cost: 28.4%</span>
+        <span class="chip chip-warn">3 dishes above 35% cost</span>
+        <span class="chip chip-terra">Recommended: remove Arroz de Tomate</span>
+      </div>
+      <div class="menu-grid" id="menu-grid"></div>
+      <div class="card">
+        <div class="ct">Food Cost % by Dish</div>
+        <div class="cs">Target: below 30% · Warning: above 35%</div>
+        <svg class="chart" viewBox="0 0 520 140" id="svg-menu"></svg>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="inner" id="tab-reports">
+      <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center">
+        <h3 style="font-family:'Playfair Display',serif;font-size:16px;color:var(--sand);flex:1">Monthly Reports</h3>
+        <select class="sel" style="font-size:12px;padding:6px 10px">
+          <option>June 2025</option><option>May 2025</option><option>April 2025</option>
+        </select>
+        <button class="btn btn-ghost btn-sm">Export PDF</button>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-l">Monthly Revenue</div><div class="kpi-v">€89,420</div><div class="kpi-c"><span style="color:var(--ok)">↑ +11.2%</span> <span style="color:var(--text3)">vs May</span></div></div>
+        <div class="kpi"><div class="kpi-l">Avg Food Cost</div><div class="kpi-v">28.4%</div><div class="kpi-c"><span style="color:var(--ok)">↑ −2.1pp</span> <span style="color:var(--text3)">vs May</span></div></div>
+        <div class="kpi"><div class="kpi-l">Total Waste</div><div class="kpi-v">€1,240</div><div class="kpi-c"><span style="color:var(--ok)">↑ −38%</span> <span style="color:var(--text3)">vs May</span></div></div>
+        <div class="kpi"><div class="kpi-l">Gross Margin</div><div class="kpi-v">71.6%</div><div class="kpi-c"><span style="color:var(--ok)">↑ +2.1pp</span> <span style="color:var(--text3)">vs May</span></div></div>
+      </div>
+      <div class="rep-grid">
+        <div class="card"><div class="ct">Revenue by Week</div><div class="cs">June 2025 · weekly breakdown</div><svg class="chart" viewBox="0 0 360 140" id="svg-rep1"></svg></div>
+        <div class="card"><div class="ct">Waste Trend</div><div class="cs">Monthly waste cost over 6 months</div><svg class="chart" viewBox="0 0 360 140" id="svg-rep2"></svg></div>
+      </div>
+      <div class="card">
+        <div class="ct">AI Insights — June Summary</div>
+        <div class="cs">Key findings from this month's data</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
+          <div class="ai-r" style="border:none;padding:0"><span class="ai-ri">🏆</span><span>Best performing dish: <strong style="color:var(--sand)">Bacalhau à Brás</strong> — 68% margin, 847 covers sold</span></div>
+          <div class="ai-r" style="border:none;padding:0"><span class="ai-ri">📉</span><span>Highest waste item: <strong style="color:var(--sand)">Pão de Centeio</strong> — €180 thrown this month (15% of purchased)</span></div>
+          <div class="ai-r" style="border:none;padding:0"><span class="ai-ri">📅</span><span>Best day: <strong style="color:var(--sand)">Saturday Jun 14</strong> (Arraial dos Santos Populares) — €5,840 revenue</span></div>
+          <div class="ai-r" style="border:none;padding:0"><span class="ai-ri">💡</span><span>Recommendation: <strong style="color:var(--sand)">Reduce Arroz de Tomate</strong> portion size by 15% to hit 30% cost target</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════ NAVIGATION ═══════════════ */
+const pages = {
+  landing:  {el: document.getElementById('pg-landing'),  flex: false},
+  product:  {el: document.getElementById('pg-product'),  flex: false},
+  pricing:  {el: document.getElementById('pg-pricing'),  flex: false},
+  about:    {el: document.getElementById('pg-about'),    flex: false},
+  login:    {el: document.getElementById('pg-login'),    flex: false, special: true},
+  app:      {el: document.getElementById('pg-app'),      flex: true},
+};
+
+function nav(id) {
+  // hide all
+  Object.values(pages).forEach(p => {
+    p.el.classList.remove('on');
+    p.el.style.display = 'none';
+  });
+  const p = pages[id];
+  if (p.special) {
+    p.el.style.display = 'flex';
+  } else if (p.flex) {
+    p.el.style.display = 'flex';
+    p.el.classList.add('on');
+  } else {
+    p.el.style.display = 'block';
+    p.el.classList.add('on');
+    p.el.scrollTop = 0;
+    window.scrollTo(0,0);
+  }
+  // draw charts when entering app
+  if (id === 'app') { setTimeout(drawAll, 60); }
+  if (id === 'product') { setTimeout(drawProductCharts, 60); }
+}
+
+/* ═══════════════ LOGIN ═══════════════ */
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  const err   = document.getElementById('login-error');
+  if (!email || !pass) {
+    err.style.display = 'block';
+    err.textContent = 'Please enter any email and any password to continue.';
+    return;
+  }
+  err.style.display = 'none';
+  // extract restaurant name from email domain for personalisation
+  const name = email.split('@')[0];
+  const display = name.charAt(0).toUpperCase() + name.slice(1).replace(/[._]/g,' ');
+  document.getElementById('user-name-display').textContent = display.substring(0,18);
+  document.getElementById('tb-sub').textContent = `Good morning, ${display} — here's your daily briefing`;
+  nav('app');
+}
+
+/* ═══════════════ FAQ ═══════════════ */
+function toggleFaq(el) {
+  const a = el.querySelector('.faq-a');
+  const ico = el.querySelector('.faq-icon');
+  const open = a.classList.contains('open');
+  document.querySelectorAll('.faq-a').forEach(x=>x.classList.remove('open'));
+  document.querySelectorAll('.faq-icon').forEach(x=>x.classList.remove('open'));
+  if (!open) { a.classList.add('open'); ico.classList.add('open'); }
+}
+
+/* ═══════════════ APP TAB SWITCHING ═══════════════ */
+const tabMeta = {
+  dashboard:{t:'Dashboard',       s:"Good morning — here's your daily briefing"},
+  inventory: {t:'Inventory',      s:'Real-time stock levels · 10 tracked ingredients'},
+  forecast:  {t:'Demand Forecast',s:'AI predictions powered by local events, weather & your history'},
+  orders:    {t:'Purchase Orders',s:'Manage supplier orders · 3 pending'},
+  menu:      {t:'Menu Costing',   s:'Dish-level profitability analysis'},
+  reports:   {t:'Reports',        s:'Weekly and monthly performance summaries'},
+};
+function switchTab(id) {
+  document.querySelectorAll('.inner').forEach(el=>el.classList.remove('on'));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.remove('on'));
+  document.getElementById('tab-'+id).classList.add('on');
+  document.getElementById('nb-'+id).classList.add('on');
+  document.getElementById('tb-title').textContent = tabMeta[id].t;
+  const sub = document.getElementById('login-email').value;
+  const name = sub ? sub.split('@')[0] : '';
+  const display = name ? name.charAt(0).toUpperCase()+name.slice(1).replace(/[._]/g,' ') : '';
+  document.getElementById('tb-sub').textContent = (id==='dashboard'&&display) ? `Good morning, ${display} — here's your daily briefing` : tabMeta[id].s;
+  if(id==='forecast') renderForecast();
+  if(id==='orders')   { setTimeout(drawOrdersChart,60); }
+  if(id==='menu')     { buildMenuGrid(); setTimeout(drawMenuChart,60); }
+  if(id==='reports')  { setTimeout(drawReports,60); }
+}
+
+/* ═══════════════ DATA ═══════════════ */
+const weekly = [
+  {day:'Mon',actual:2840,forecast:2700,last:2500},
+  {day:'Tue',actual:3120,forecast:3050,last:2800},
+  {day:'Wed',actual:2980,forecast:3100,last:2650},
+  {day:'Thu',actual:3450,forecast:3300,last:3100},
+  {day:'Fri',actual:4200,forecast:4100,last:3800},
+  {day:'Sat',actual:5100,forecast:4900,last:4600},
+  {day:'Sun',actual:null,forecast:4200,last:4100},
+];
+const wasteData = [
+  {cat:'Fish',v:8.2},{cat:'Dairy',v:3.1},{cat:'Bakery',v:12.4},
+  {cat:'Veg', v:6.7},{cat:'Pantry',v:1.2},{cat:'Drinks',v:0.8},
+];
+const fcBase = [
+  {day:'Mon',d:380,lo:340,hi:420},
+  {day:'Tue',d:420,lo:380,hi:460},
+  {day:'Wed',d:400,lo:360,hi:440},
+  {day:'Thu',d:510,lo:470,hi:550},
+  {day:'Fri',d:680,lo:630,hi:730},
+  {day:'Sat',d:820,lo:760,hi:880},
+  {day:'Sun',d:640,lo:590,hi:690},
+];
+const inventory = [
+  {id:1,name:'Bacalhau Salgado',       cat:'Fish',       stock:12,par:20,unit:'kg',    cost:8.40, status:'low',     trend:-15},
+  {id:2,name:'Vinho Verde (Alvarinho)',cat:'Beverages',  stock:3, par:12,unit:'cases', cost:72.00,status:'critical',trend:-45},
+  {id:3,name:'Queijo Serra da Estrela',cat:'Dairy',      stock:8, par:10,unit:'kg',    cost:24.00,status:'ok',      trend:+5},
+  {id:4,name:'Chouriço Transmontano', cat:'Charcuterie', stock:5, par:8, unit:'kg',    cost:18.50,status:'low',     trend:-20},
+  {id:5,name:'Azeite Virgem Extra',   cat:'Pantry',      stock:18,par:15,unit:'L',     cost:9.80, status:'ok',      trend:+12},
+  {id:6,name:'Pão de Centeio',        cat:'Bakery',      stock:0, par:30,unit:'loaves',cost:2.20, status:'critical',trend:-100},
+  {id:7,name:'Sardinha Fresca',       cat:'Fish',        stock:22,par:20,unit:'kg',    cost:5.50, status:'ok',      trend:+8},
+  {id:8,name:'Batata Doce',           cat:'Vegetables',  stock:30,par:25,unit:'kg',    cost:1.80, status:'ok',      trend:+5},
+  {id:9,name:'Mel de Rosmaninho',     cat:'Pantry',      stock:2, par:10,unit:'jars',  cost:12.00,status:'critical',trend:-60},
+  {id:10,name:'Espumante Baga',       cat:'Beverages',   stock:6, par:8, unit:'cases', cost:84.00,status:'low',     trend:-25},
+];
+const menuItems = [
+  {name:'Bacalhau à Brás',    cat:'Fish',     cost:28,price:18.50,covers:847},
+  {name:'Cozido à Portuguesa',cat:'Meat',     cost:34,price:22.00,covers:412},
+  {name:'Sardinha Grelhada',  cat:'Fish',     cost:22,price:16.00,covers:634},
+  {name:'Arroz de Pato',      cat:'Poultry',  cost:31,price:19.50,covers:523},
+  {name:'Queijo & Enchidos',  cat:'Starters', cost:18,price:12.00,covers:891},
+  {name:'Arroz de Tomate',    cat:'Veg',      cost:38,price:13.00,covers:201},
+];
+
+/* ═══════════════ SVG HELPERS ═══════════════ */
+function ns(tag,attrs){
+  const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const[k,v] of Object.entries(attrs)) el.setAttribute(k,String(v));
+  return el;
+}
+function clearSVG(id){const el=document.getElementById(id);if(!el)return null;while(el.firstChild)el.removeChild(el.firstChild);return el;}
+function svgText(svg,x,y,txt,attrs={}){const el=ns('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle',...attrs});el.textContent=txt;svg.appendChild(el);return el;}
+
+/* ═══════════════ REVENUE CHART ═══════════════ */
+function drawRevenue(){
+  const svg=clearSVG('svg-revenue');if(!svg)return;
+  const W=520,H=185,PL=12,PR=12,PT=14,PB=26;
+  const vals=weekly.flatMap(d=>[d.actual||0,d.forecast,d.last]);
+  const minV=Math.min(...vals)*0.88,maxV=Math.max(...vals)*1.06;
+  const xs=i=>PL+i*(W-PL-PR)/(weekly.length-1);
+  const ys=v=>PT+(1-(v-minV)/(maxV-minV))*(H-PT-PB);
+  const defs=ns('defs',{});
+  const g=ns('linearGradient',{id:'rg',x1:'0',y1:'0',x2:'0',y2:'1'});
+  g.appendChild(ns('stop',{offset:'0%','stop-color':'#c4614a','stop-opacity':'0.35'}));
+  g.appendChild(ns('stop',{offset:'100%','stop-color':'#c4614a','stop-opacity':'0'}));
+  defs.appendChild(g);svg.appendChild(defs);
+  [0,.25,.5,.75,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  const ap=weekly.filter(d=>d.actual!=null);
+  const aStr=[`${xs(0)},${H-PB}`,...ap.map(d=>`${xs(weekly.indexOf(d))},${ys(d.actual)}`),`${xs(weekly.indexOf(ap[ap.length-1]))},${H-PB}`].join(' ');
+  svg.appendChild(ns('polygon',{points:aStr,fill:'url(#rg)'}));
+  svg.appendChild(ns('polyline',{points:weekly.map((d,i)=>`${xs(i)},${ys(d.forecast)}`).join(' '),fill:'none',stroke:'#7aaa8f','stroke-width':'1.5','stroke-dasharray':'4 3'}));
+  svg.appendChild(ns('polyline',{points:ap.map(d=>`${xs(weekly.indexOf(d))},${ys(d.actual)}`).join(' '),fill:'none',stroke:'#c4614a','stroke-width':'2.5'}));
+  ap.forEach(d=>{const i=weekly.indexOf(d);svg.appendChild(ns('circle',{cx:xs(i),cy:ys(d.actual),r:'4',fill:'#c4614a',stroke:'#162236','stroke-width':'1.5'}));});
+  weekly.forEach((d,i)=>svgText(svg,xs(i),H-6,d.day,{'font-size':'10','fill':'#5a7090'}));
+  svg.appendChild(ns('circle',{cx:PL+4,cy:PT+7,r:'3',fill:'#c4614a'}));
+  svgText(svg,PL+22,PT+7,'Actual',{'text-anchor':'start','font-size':'9','fill':'#9fb0c8'});
+  svg.appendChild(ns('line',{x1:PL+55,y1:PT+7,x2:PL+68,y2:PT+7,stroke:'#7aaa8f','stroke-width':'1.5','stroke-dasharray':'4 3'}));
+  svgText(svg,PL+84,PT+7,'Forecast',{'text-anchor':'start','font-size':'9','fill':'#9fb0c8'});
+}
+
+/* ═══════════════ WASTE CHART ═══════════════ */
+function drawWaste(){
+  const svg=clearSVG('svg-waste');if(!svg)return;
+  const W=220,H=150,PL=6,PR=6,PT=8,PB=24;
+  const maxV=Math.max(...wasteData.map(d=>d.v))*1.12;
+  const slotW=(W-PL-PR)/wasteData.length,bw=slotW*0.52;
+  const ys=v=>PT+(1-v/maxV)*(H-PT-PB);
+  [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  wasteData.forEach((d,i)=>{
+    const x=PL+i*slotW+slotW/2-bw/2,bh=(H-PT-PB)*(d.v/maxV);
+    const fill=d.v>8?'#e05a5a':d.v>4?'#e8b84b':'#5dbf8a';
+    svg.appendChild(ns('rect',{x,y:H-PB-bh,width:bw,height:bh,fill,rx:'3',opacity:'0.85'}));
+    svgText(svg,x+bw/2,H-PB+12,d.cat,{'font-size':'9','fill':'#5a7090'});
+    if(d.v>0)svgText(svg,x+bw/2,ys(d.v)-6,d.v+'%',{'font-size':'8.5','fill':'#9fb0c8'});
+  });
+}
+
+/* ═══════════════ COMPARE CHART ═══════════════ */
+function drawCompare(){
+  const svg=clearSVG('svg-compare');if(!svg)return;
+  const W=420,H=150,PL=6,PR=6,PT=8,PB=24;
+  const maxV=Math.max(...weekly.flatMap(d=>[d.actual||0,d.last]))*1.08;
+  const slotW=(W-PL-PR)/weekly.length,bw=slotW*0.28;
+  [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  weekly.forEach((d,i)=>{
+    const cx=PL+i*slotW+slotW/2,lh=(H-PT-PB)*(d.last/maxV);
+    svg.appendChild(ns('rect',{x:cx-bw-1,y:H-PB-lh,width:bw,height:lh,fill:'#243352',rx:'2'}));
+    if(d.actual){const ah=(H-PT-PB)*(d.actual/maxV);svg.appendChild(ns('rect',{x:cx+1,y:H-PB-ah,width:bw,height:ah,fill:'#c4614a',rx:'2',opacity:'0.85'}));}
+    svgText(svg,cx,H-PB+12,d.day,{'font-size':'9','fill':'#5a7090'});
+  });
+  svg.appendChild(ns('rect',{x:PL+2,y:PT+2,width:9,height:7,fill:'#243352',rx:'1'}));
+  svgText(svg,PL+16,PT+6,'Last wk',{'text-anchor':'start','font-size':'8','fill':'#9fb0c8'});
+  svg.appendChild(ns('rect',{x:PL+60,y:PT+2,width:9,height:7,fill:'#c4614a',rx:'1'}));
+  svgText(svg,PL+74,PT+6,'This wk',{'text-anchor':'start','font-size':'8','fill':'#9fb0c8'});
+}
+
+/* ═══════════════ FORECAST CHART ═══════════════ */
+function renderForecast(){
+  const mult=parseFloat(document.getElementById('fc-scenario').value);
+  const labels=['Base scenario','Optimistic (+18%)','Pessimistic (−18%)'];
+  document.getElementById('fc-sub').textContent=`Predicted covers with confidence band · ${labels[mult===1?0:mult>1?1:2]}`;
+  const svg=clearSVG('svg-forecast');if(!svg)return;
+  const W=520,H=200,PL=12,PR=12,PT=18,PB=28;
+  const data=fcBase.map(d=>({...d,d:Math.round(d.d*mult),lo:Math.round(d.lo*mult),hi:Math.round(d.hi*mult)}));
+  const maxV=Math.max(...data.map(d=>d.hi))*1.08,minV=Math.min(...data.map(d=>d.lo))*0.9;
+  const xs=i=>PL+i*(W-PL-PR)/(data.length-1);
+  const ys=v=>PT+(1-(v-minV)/(maxV-minV))*(H-PT-PB);
+  const defs=ns('defs',{});
+  const g=ns('linearGradient',{id:'fg',x1:'0',y1:'0',x2:'0',y2:'1'});
+  g.appendChild(ns('stop',{offset:'0%','stop-color':'#c4614a','stop-opacity':'0.38'}));
+  g.appendChild(ns('stop',{offset:'100%','stop-color':'#c4614a','stop-opacity':'0'}));
+  defs.appendChild(g);svg.appendChild(defs);
+  [0,.25,.5,.75,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  [4,5].forEach(i=>{svg.appendChild(ns('rect',{x:xs(i)-20,y:PT,width:40,height:H-PT-PB,fill:'rgba(196,97,74,0.05)'}));svgText(svg,xs(i),PT+9,'WKD',{'font-size':'8','fill':'#c4614a'});});
+  const bp=[...data.map((d,i)=>`${xs(i)},${ys(d.hi)}`), ...[...data].reverse().map((d,i)=>`${xs(data.length-1-i)},${ys(d.lo)}`)].join(' ');
+  svg.appendChild(ns('polygon',{points:bp,fill:'rgba(196,97,74,0.09)'}));
+  const ap2=[`${xs(0)},${H-PB}`,...data.map((d,i)=>`${xs(i)},${ys(d.d)}`),`${xs(data.length-1)},${H-PB}`].join(' ');
+  svg.appendChild(ns('polygon',{points:ap2,fill:'url(#fg)'}));
+  svg.appendChild(ns('polyline',{points:data.map((d,i)=>`${xs(i)},${ys(d.d)}`).join(' '),fill:'none',stroke:'#c4614a','stroke-width':'2.5'}));
+  data.forEach((d,i)=>{
+    svg.appendChild(ns('circle',{cx:xs(i),cy:ys(d.d),r:'4.5',fill:'#c4614a',stroke:'#162236','stroke-width':'1.5'}));
+    svgText(svg,xs(i),ys(d.d)-12,String(d.d),{'font-size':'9','fill':'#e07a62'});
+    svgText(svg,xs(i),H-8,d.day,{'font-size':'10','fill':'#5a7090'});
+  });
+}
+
+/* ═══════════════ ORDERS CHART ═══════════════ */
+function drawOrdersChart(){
+  const svg=clearSVG('svg-orders');if(!svg)return;
+  const W=520,H=120,PL=8,PR=8,PT=8,PB=22;
+  const orders=[310,480,290,410,520,380,440,290,560,480,390,342];
+  const maxV=Math.max(...orders)*1.12,slotW=(W-PL-PR)/orders.length,bw=slotW*0.55;
+  [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  orders.forEach((v,i)=>{
+    const x=PL+i*slotW+slotW/2-bw/2,bh=(H-PT-PB)*(v/maxV);
+    const fill=i===orders.length-1?'#c4614a':'#243352';
+    svg.appendChild(ns('rect',{x,y:H-PB-bh,width:bw,height:bh,fill,rx:'2',opacity:'0.85'}));
+    svgText(svg,x+bw/2,H-PB+12,`W${i+1}`,{'font-size':'8','fill':'#5a7090'});
+  });
+}
+
+/* ═══════════════ MENU GRID + CHART ═══════════════ */
+function buildMenuGrid(){
+  const grid=document.getElementById('menu-grid');if(!grid)return;
+  grid.innerHTML='';
+  menuItems.forEach(item=>{
+    const pct=item.cost;
+    const fill=pct>35?'var(--danger)':pct>28?'var(--warn)':'var(--ok)';
+    const profit=((1-item.cost/100)*item.price).toFixed(2);
+    const div=document.createElement('div');div.className='menu-card';
+    div.innerHTML=`
+      <div class="menu-name">${item.name}</div>
+      <div class="menu-cat">${item.cat} · ${item.covers} covers/month</div>
+      <div class="menu-bar-wrap">
+        <div class="menu-bar-label"><span>Food Cost</span><span style="color:${fill};font-weight:600">${item.cost}%</span></div>
+        <div class="menu-bar"><div class="menu-bar-fill" style="width:${item.cost}%;background:${fill}"></div></div>
+      </div>
+      <div class="menu-stats">
+        <div class="menu-stat"><div class="menu-stat-v">€${item.price.toFixed(2)}</div><div class="menu-stat-l">Menu price</div></div>
+        <div class="menu-stat"><div class="menu-stat-v" style="color:var(--ok)">€${profit}</div><div class="menu-stat-l">Gross profit</div></div>
+      </div>`;
+    grid.appendChild(div);
+  });
+}
+function drawMenuChart(){
+  const svg=clearSVG('svg-menu');if(!svg)return;
+  const W=520,H=140,PL=8,PR=8,PT=8,PB=28;
+  const maxV=50;
+  const slotW=(W-PL-PR)/menuItems.length,bw=slotW*0.5;
+  [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+  // target line 30%
+  const ty=PT+(1-30/maxV)*(H-PT-PB);
+  svg.appendChild(ns('line',{x1:PL,y1:ty,x2:W-PR,y2:ty,stroke:'var(--ok)','stroke-width':'1.5','stroke-dasharray':'4 3'}));
+  svgText(svg,W-PR-22,ty-7,'30% target',{'font-size':'8','fill':'#5dbf8a'});
+  menuItems.forEach((item,i)=>{
+    const x=PL+i*slotW+slotW/2-bw/2,bh=(H-PT-PB)*(item.cost/maxV);
+    const fill=item.cost>35?'#e05a5a':item.cost>28?'#e8b84b':'#5dbf8a';
+    svg.appendChild(ns('rect',{x,y:H-PB-bh,width:bw,height:bh,fill,rx:'3',opacity:'0.85'}));
+    const shortName=item.name.split(' ')[0];
+    svgText(svg,x+bw/2,H-PB+13,shortName,{'font-size':'9','fill':'#5a7090'});
+    svgText(svg,x+bw/2,H-PB-bh-7,item.cost+'%',{'font-size':'8.5','fill':'#9fb0c8'});
+  });
+}
+
+/* ═══════════════ REPORTS CHARTS ═══════════════ */
+function drawReports(){
+  // Revenue by week
+  const s1=clearSVG('svg-rep1');
+  if(s1){
+    const W=360,H=140,PL=6,PR=6,PT=8,PB=22;
+    const revData=[18400,22100,24800,24120];
+    const maxV=Math.max(...revData)*1.1,slotW=(W-PL-PR)/revData.length,bw=slotW*0.5;
+    [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);s1.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+    revData.forEach((v,i)=>{
+      const x=PL+i*slotW+slotW/2-bw/2,bh=(H-PT-PB)*(v/maxV);
+      s1.appendChild(ns('rect',{x,y:H-PB-bh,width:bw,height:bh,fill:'#c4614a',rx:'3',opacity:'0.85'}));
+      svgText(s1,x+bw/2,H-PB+12,`Wk ${i+1}`,{'font-size':'9','fill':'#5a7090'});
+      svgText(s1,x+bw/2,H-PB-bh-7,'€'+Math.round(v/1000)+'k',{'font-size':'8.5','fill':'#9fb0c8'});
+    });
+  }
+  // Waste trend
+  const s2=clearSVG('svg-rep2');
+  if(s2){
+    const W=360,H=140,PL=8,PR=8,PT=8,PB=22;
+    const wasteTrend=[2840,2620,2390,2100,1780,1240];
+    const months=['Jan','Feb','Mar','Apr','May','Jun'];
+    const maxV=Math.max(...wasteTrend)*1.1,minV=Math.min(...wasteTrend)*0.9;
+    const xs=i=>PL+i*(W-PL-PR)/(wasteTrend.length-1);
+    const ys=v=>PT+(1-(v-minV)/(maxV-minV))*(H-PT-PB);
+    [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);s2.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+    const defs=ns('defs',{});const g=ns('linearGradient',{id:'wg',x1:'0',y1:'0',x2:'0',y2:'1'});
+    g.appendChild(ns('stop',{offset:'0%','stop-color':'#5dbf8a','stop-opacity':'0.3'}));
+    g.appendChild(ns('stop',{offset:'100%','stop-color':'#5dbf8a','stop-opacity':'0'}));
+    defs.appendChild(g);s2.appendChild(defs);
+    const ap=[`${xs(0)},${H-PB}`,...wasteTrend.map((v,i)=>`${xs(i)},${ys(v)}`),`${xs(wasteTrend.length-1)},${H-PB}`].join(' ');
+    s2.appendChild(ns('polygon',{points:ap,fill:'url(#wg)'}));
+    s2.appendChild(ns('polyline',{points:wasteTrend.map((v,i)=>`${xs(i)},${ys(v)}`).join(' '),fill:'none',stroke:'#5dbf8a','stroke-width':'2.5'}));
+    wasteTrend.forEach((v,i)=>{
+      s2.appendChild(ns('circle',{cx:xs(i),cy:ys(v),r:'4',fill:'#5dbf8a',stroke:'#162236','stroke-width':'1.5'}));
+      svgText(s2,xs(i),H-6,months[i],{'font-size':'9','fill':'#5a7090'});
+    });
+  }
+}
+
+/* ═══════════════ PRODUCT PAGE CHARTS ═══════════════ */
+function drawProductCharts(){
+  // Mini forecast chart on product page
+  const svg=clearSVG('prod-fc-svg');
+  if(svg){
+    const W=320,H=120,PL=8,PR=8,PT=8,PB=22;
+    const d=[380,420,400,510,680,820,640];
+    const labels=['M','T','W','T','F','S','S'];
+    const maxV=Math.max(...d)*1.1,minV=Math.min(...d)*0.9;
+    const xs=i=>PL+i*(W-PL-PR)/(d.length-1);
+    const ys=v=>PT+(1-(v-minV)/(maxV-minV))*(H-PT-PB);
+    [0,.5,1].forEach(t=>{const y=PT+t*(H-PT-PB);svg.appendChild(ns('line',{x1:PL,y1:y,x2:W-PR,y2:y,stroke:'#1e2f48','stroke-width':'1'}));});
+    const defs=ns('defs',{});const g=ns('linearGradient',{id:'pfg',x1:'0',y1:'0',x2:'0',y2:'1'});
+    g.appendChild(ns('stop',{offset:'0%','stop-color':'#c4614a','stop-opacity':'0.3'}));
+    g.appendChild(ns('stop',{offset:'100%','stop-color':'#c4614a','stop-opacity':'0'}));
+    defs.appendChild(g);svg.appendChild(defs);
+    const ap=[`${xs(0)},${H-PB}`,...d.map((v,i)=>`${xs(i)},${ys(v)}`),`${xs(d.length-1)},${H-PB}`].join(' ');
+    svg.appendChild(ns('polygon',{points:ap,fill:'url(#pfg)'}));
+    svg.appendChild(ns('polyline',{points:d.map((v,i)=>`${xs(i)},${ys(v)}`).join(' '),fill:'none',stroke:'#c4614a','stroke-width':'2'}));
+    d.forEach((v,i)=>{svg.appendChild(ns('circle',{cx:xs(i),cy:ys(v),r:'3.5',fill:'#c4614a',stroke:'#162236','stroke-width':'1.5'}));svgText(svg,xs(i),H-6,labels[i],{'font-size':'9','fill':'#5a7090'});});
+  }
+  // Inventory bars on product page
+  const wrap=document.getElementById('prod-inv-bars');
+  if(wrap){
+    const items=[['Bacalhau Salgado',60,'warn'],['Vinho Verde',25,'danger'],['Azeite Extra',110,'ok'],['Sardinha Fresca',95,'ok']];
+    wrap.innerHTML='';
+    items.forEach(([name,pct,status])=>{
+      const fill=status==='danger'?'var(--danger)':status==='warn'?'var(--warn)':'var(--ok)';
+      const capped=Math.min(pct,100);
+      wrap.innerHTML+=`<div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-bottom:3px"><span>${name}</span><span style="color:${fill};font-weight:600">${pct}%</span></div>
+        <div style="height:5px;background:var(--border);border-radius:3px"><div style="height:100%;width:${capped}%;background:${fill};border-radius:3px"></div></div>
+      </div>`;
+    });
+  }
+}
+
+/* ═══════════════ INVENTORY ═══════════════ */
+let invFilter='All', invSearch='';
+const cats=['All','Fish','Beverages','Dairy','Charcuterie','Pantry','Bakery','Vegetables'];
+function buildCatFilters(){
+  const row=document.getElementById('cat-filters');if(!row)return;
+  row.innerHTML='';
+  cats.forEach(c=>{
+    const b=document.createElement('button');
+    b.className='fb'+(invFilter===c?' on':'');b.textContent=c;
+    b.onclick=()=>{invFilter=c;buildCatFilters();renderInv();};row.appendChild(b);
+  });
+}
+function filterInv(){invSearch=document.getElementById('inv-search').value;renderInv();}
+function renderInv(){
+  const rows=inventory.filter(i=>{
+    const ms=i.name.toLowerCase().includes(invSearch.toLowerCase())||i.cat.toLowerCase().includes(invSearch.toLowerCase());
+    const mc=invFilter==='All'||i.cat===invFilter;
+    return ms&&mc;
+  });
+  const tbody=document.getElementById('inv-body');if(!tbody)return;
+  tbody.innerHTML='';
+  rows.forEach(item=>{
+    const pct=Math.min(100,Math.round(item.stock/item.par*100));
+    const barColor=item.status==='critical'?'var(--danger)':item.status==='low'?'var(--warn)':'var(--ok)';
+    const tagCls=item.status==='critical'?'tag-c':item.status==='low'?'tag-l':'tag-o';
+    const tagTxt=item.status==='critical'?'Critical':item.status==='low'?'Low':'OK';
+    const actionBtn=item.status!=='ok'?`<button class="btn btn-primary btn-sm">Order</button>`:`<button class="btn btn-ghost btn-sm">View</button>`;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-weight:500;color:var(--sand)">${item.name}</td>
+      <td style="color:var(--text3);font-size:11px">${item.cat}</td>
+      <td><div class="sbw"><div class="sb"><div class="sbf" style="width:${pct}%;background:${barColor}"></div></div><span style="font-size:9.5px;color:var(--text3)">${pct}%</span></div></td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">${item.stock} / ${item.par} ${item.unit}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px">€${item.cost.toFixed(2)}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:12px;color:${item.trend>0?'var(--ok)':'var(--danger)'}">${item.trend>0?'↑':'↓'} ${Math.abs(item.trend)}%</td>
+      <td><span class="tag ${tagCls}">${tagTxt}</span></td>
+      <td>${actionBtn}</td>`;
+    tbody.appendChild(tr);
+  });
+  const s=document.getElementById('inv-summary');if(s)s.innerHTML=`
+    <span class="chip chip-ok">✓ ${inventory.filter(i=>i.status==='ok').length} OK</span>
+    <span class="chip chip-warn">⚠ ${inventory.filter(i=>i.status==='low').length} Low</span>
+    <span class="chip chip-danger">✕ ${inventory.filter(i=>i.status==='critical').length} Critical</span>`;
+}
+
+function drawAll(){drawRevenue();drawWaste();drawCompare();}
+
+// Init
+buildCatFilters();
+renderInv();
+</script>
+</body>
+</html>
